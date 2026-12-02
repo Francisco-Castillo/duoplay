@@ -1,0 +1,29 @@
+# Secretos y entorno local (la clave anon de Supabase es pública y SÍ se versiona en config/;
+# cualquier otra credencial NUNCA debe entrar al repositorio)
+.env
+.env.*
+*.local
+*.pem
+*.key
+service_role*
+supabase/.temp/
+supabase/.branches/
+
+# Dependencias y artefactos
+node_modules/
+coverage/
+*.log
+
+# Editor / sistema
+.vscode/
+.idea/
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# Claude Code: configuración local personal
+.claude/settings.local.json
