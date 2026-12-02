@@ -30,6 +30,7 @@ const routes = {
   '/games/questions': { access: ACCESS.PRIVATE, load: () => import('./views/games/questions.js') },
   '/games/culture': { access: ACCESS.PRIVATE, load: () => import('./views/games/culture.js') },
   '/challenges': { access: ACCESS.PRIVATE, load: () => import('./views/challenges/challenges.js') },
+  '/progress': { access: ACCESS.PRIVATE, load: () => import('./views/progress/progress.js') },
 };
 const loadNotFound = () => import('./views/not-found/not-found.js');
 

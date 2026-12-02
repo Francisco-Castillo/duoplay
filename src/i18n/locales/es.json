@@ -94,6 +94,14 @@
       "waitingJoin": "Esperando a que la otra persona se una a la partida.",
       "liveOn": "Hay una partida en vivo en curso.",
       "join": "Unirme"
+    },
+    "achievements": {
+      "title": "Logros",
+      "count": "{unlocked} de {total} logros desbloqueados.",
+      "none": "Todavía ninguno: el primero llega con un reto o una partida.",
+      "new": "¡Logro desbloqueado: {title}!",
+      "newMore": "Y {count} más.",
+      "view": "Ver progreso"
     }
   },
   "challenges": {
@@ -472,6 +480,57 @@
       "noCouple": "Ya no hay una pareja para esta operación.",
       "invalidData": "Algún dato no es válido. Revisar el formulario.",
       "generic": "No se pudo completar la operación. Intentar de nuevo."
+    }
+  },
+  "progress": {
+    "title": "Progreso",
+    "loading": "Cargando el progreso…",
+    "intro": "Logros y estadísticas. Aquí solo se suma: nada se pierde ni vence.",
+    "new": "¡Logro desbloqueado: {title}!",
+    "achievements": {
+      "count": "{unlocked} de {total}",
+      "individual": {
+        "title": "Tus logros"
+      },
+      "couple": {
+        "title": "Logros de la pareja",
+        "needsCouple": "Los logros de pareja aparecen cuando tienen una pareja activa.",
+        "manage": "Ir a Pareja"
+      },
+      "partner": {
+        "title": "Logros de {name}",
+        "none": "Todavía ninguno."
+      }
+    },
+    "achievement": {
+      "unlockedOn": "Desbloqueado el {date}",
+      "isNew": "Nuevo",
+      "progress": "{current} de {total}"
+    },
+    "stats": {
+      "title": "Estadísticas",
+      "personal": "Tus estadísticas",
+      "couple": "Estadísticas de la pareja"
+    },
+    "stat": {
+      "personal": {
+        "challengesCompleted": "Retos completados",
+        "gamesCompleted": "Partidas completadas",
+        "answersWritten": "Respuestas escritas",
+        "cultureCorrect": "Aciertos en Cultura",
+        "cultureAccuracy": "Precisión en Cultura"
+      },
+      "couple": {
+        "sharedChallenges": "Retos completados juntos",
+        "gamesCompleted": "Partidas juntos",
+        "gamesAsync": "A su ritmo",
+        "gamesSimultaneous": "En vivo",
+        "cultureCorrect": "Aciertos de los dos en Cultura",
+        "cultureAccuracy": "Precisión de los dos en Cultura"
+      }
+    },
+    "errors": {
+      "generic": "No se pudo cargar el progreso."
     }
   }
 }

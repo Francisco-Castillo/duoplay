@@ -1,5 +1,6 @@
 import { getProgress, getTodayChallenge } from '../../data/challenges.repo.js';
 import { fetchLatestSession } from '../../data/games.repo.js';
+import { fetchAchievements } from '../../data/progress.repo.js';
 import { formatDate } from '../../i18n/format.js';
 import { describeChallenge } from '../../services/challenge-state.js';
 import { coupleErrorKey } from '../../services/couple-errors.js';
@@ -9,6 +10,7 @@ import { GAMES, findGameByType } from '../../services/game-catalog.js';
 import { GAME_PHASE, GAME_REWARD_XP, describeSession, pickFeaturedSession } from '../../services/game-state.js';
 import { LIVE_PHASE, describeLive, isLiveSession } from '../../services/live-state.js';
 import { levelProgress } from '../../services/level-progress.js';
+import { describeAchievements } from '../../services/progress-state.js';
 import { createAvatar } from '../../ui/avatar.js';
 import { createChallengeCard } from '../../ui/challenge-card.js';
 import { createNotice } from '../../ui/notice.js';
@@ -19,6 +21,8 @@ function element(tag, className, text) {
   if (text !== undefined) node.textContent = text;
   return node;
 }
+
+const MAX_NEW_ACHIEVEMENT_NOTICES = 3;
 
 function linkButton(label, href, className = 'button button--block') {
   const node = element('a', className, label);
@@ -64,18 +68,19 @@ async function load({ context, view, body }) {
 // Pareja, reto del día y progreso son complementarios: si alguno falla, el resto del dashboard sigue.
 async function loadActiveExtras(current) {
   const optional = (promise) => promise.catch((error) => { console.error(error); return null; });
-  const [partner, todayChallenge, progress, ...latestByGame] = await Promise.all([
-    loadPartnerProfile(current.partnerId), optional(getTodayChallenge()), optional(getProgress()),
+  // Pedir los logros los evalúa y desbloquea en el servidor (los recién desbloqueados llegan como "nuevos").
+  const [partner, todayChallenge, progress, achievements, ...latestByGame] = await Promise.all([
+    loadPartnerProfile(current.partnerId), optional(getTodayChallenge()), optional(getProgress()), optional(fetchAchievements()),
     ...GAMES.map((game) => optional(fetchLatestSession(current.couple.id, game.gameType))),
   ]);
-  return { partner, todayChallenge, progress, latestGame: pickFeaturedSession(latestByGame) };
+  return { partner, todayChallenge, progress, achievements, latestGame: pickFeaturedSession(latestByGame) };
 }
 
-function buildBody({ context, profile, current, partner, todayChallenge, progress, latestGame }) {
+function buildBody({ context, profile, current, partner, todayChallenge, progress, achievements, latestGame }) {
   const { t } = context;
   switch (dashboardState(profile, current)) {
     case DASHBOARD_STATE.ACTIVE:
-      return [buildCouple({ context, profile, current, partner }), buildToday({ context, todayChallenge }), buildProgress({ t, profile, partner, progress }), buildGames({ context, latestGame })];
+      return [buildCouple({ context, profile, current, partner }), buildToday({ context, todayChallenge }), buildProgress({ t, profile, partner, progress }), buildAchievements({ context, achievements }), buildGames({ context, latestGame })].filter(Boolean);
     case DASHBOARD_STATE.PENDING:
       return [buildPrompt({ t, key: 'pending', href: '#/couple' })];
     case DASHBOARD_STATE.NO_COUPLE:
@@ -154,6 +159,20 @@ function buildMeter({ t, tone, title, name, xp }) {
   const caption = t('dashboard.progress.xp', { current: progress.xpIntoLevel, next: progress.xpForNextLevel });
   card.append(header, track, element('p', 'meter__caption', name ? `${caption} · ${name}` : caption));
   return card;
+}
+
+// Resumen de logros (individuales y de pareja) y aviso de los recién desbloqueados. Si falla la lectura, no se muestra.
+function buildAchievements({ context, achievements }) {
+  if (!achievements) return null;
+  const { t, locale } = context;
+  const info = describeAchievements(achievements, { locale });
+  const section = element('section', 'dashboard-panel');
+  section.append(element('h2', 'dashboard-panel__title', t('dashboard.achievements.title')));
+  for (const item of info.newly.slice(0, MAX_NEW_ACHIEVEMENT_NOTICES)) section.append(createNotice(t('dashboard.achievements.new', { title: item.title }), 'ok'));
+  if (info.newly.length > MAX_NEW_ACHIEVEMENT_NOTICES) section.append(createNotice(t('dashboard.achievements.newMore', { count: info.newly.length - MAX_NEW_ACHIEVEMENT_NOTICES }), 'ok'));
+  const textKey = info.unlockedCount === 0 ? 'dashboard.achievements.none' : 'dashboard.achievements.count';
+  section.append(element('p', 'dashboard-panel__text', t(textKey, { unlocked: info.unlockedCount, total: info.total })), linkButton(t('dashboard.achievements.view'), '#/progress', 'button button--block button--ghost'));
+  return section;
 }
 
 // Resumen de juegos: destaca la partida abierta (o la última) y lleva a su pantalla; sin partidas, al menú de juegos.

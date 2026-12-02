@@ -94,6 +94,14 @@
       "waitingJoin": "Czekamy, aż druga osoba dołączy do partii.",
       "liveOn": "Trwa partia na żywo.",
       "join": "Dołącz"
+    },
+    "achievements": {
+      "title": "Osiągnięcia",
+      "count": "Odblokowano {unlocked} z {total} osiągnięć.",
+      "none": "Na razie żadnych: pierwsze przyjdzie z wyzwaniem lub partią.",
+      "new": "Odblokowano osiągnięcie: {title}!",
+      "newMore": "I jeszcze {count}.",
+      "view": "Zobacz postępy"
     }
   },
   "challenges": {
@@ -472,6 +480,57 @@
       "noCouple": "Nie ma już pary, której dotyczy ta operacja.",
       "invalidData": "Któreś dane są nieprawidłowe. Sprawdź formularz.",
       "generic": "Nie udało się wykonać operacji. Spróbuj ponownie."
+    }
+  },
+  "progress": {
+    "title": "Postępy",
+    "loading": "Wczytywanie postępów…",
+    "intro": "Osiągnięcia i statystyki. Tu tylko przybywa: nic nie znika ani nie wygasa.",
+    "new": "Odblokowano osiągnięcie: {title}!",
+    "achievements": {
+      "count": "{unlocked} z {total}",
+      "individual": {
+        "title": "Twoje osiągnięcia"
+      },
+      "couple": {
+        "title": "Osiągnięcia pary",
+        "needsCouple": "Osiągnięcia pary pojawią się, gdy będziecie mieć aktywną parę.",
+        "manage": "Przejdź do pary"
+      },
+      "partner": {
+        "title": "Osiągnięcia: {name}",
+        "none": "Na razie żadnych."
+      }
+    },
+    "achievement": {
+      "unlockedOn": "Odblokowano: {date}",
+      "isNew": "Nowe",
+      "progress": "{current} z {total}"
+    },
+    "stats": {
+      "title": "Statystyki",
+      "personal": "Twoje statystyki",
+      "couple": "Statystyki pary"
+    },
+    "stat": {
+      "personal": {
+        "challengesCompleted": "Ukończone wyzwania",
+        "gamesCompleted": "Ukończone partie",
+        "answersWritten": "Napisane odpowiedzi",
+        "cultureCorrect": "Poprawne odpowiedzi w Kulturze",
+        "cultureAccuracy": "Skuteczność w Kulturze"
+      },
+      "couple": {
+        "sharedChallenges": "Wyzwania ukończone razem",
+        "gamesCompleted": "Wspólne partie",
+        "gamesAsync": "We własnym tempie",
+        "gamesSimultaneous": "Na żywo",
+        "cultureCorrect": "Poprawne odpowiedzi pary w Kulturze",
+        "cultureAccuracy": "Skuteczność pary w Kulturze"
+      }
+    },
+    "errors": {
+      "generic": "Nie udało się wczytać postępów."
     }
   }
 }
