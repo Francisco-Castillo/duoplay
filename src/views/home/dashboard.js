@@ -1,12 +1,13 @@
 import { getProgress, getTodayChallenge } from '../../data/challenges.repo.js';
+import { fetchLatestSession } from '../../data/games.repo.js';
 import { formatDate } from '../../i18n/format.js';
 import { describeChallenge } from '../../services/challenge-state.js';
 import { coupleErrorKey } from '../../services/couple-errors.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { DASHBOARD_STATE, dashboardState } from '../../services/dashboard-state.js';
+import { GAME_PHASE, GAME_REWARD_XP, describeSession } from '../../services/game-state.js';
 import { levelProgress } from '../../services/level-progress.js';
 import { createAvatar } from '../../ui/avatar.js';
-import { createCard } from '../../ui/card.js';
 import { createChallengeCard } from '../../ui/challenge-card.js';
 import { createNotice } from '../../ui/notice.js';
 
@@ -48,7 +49,7 @@ async function load({ context, view, body }) {
   const { t, session } = context;
   try {
     const { profile, current } = await loadCoupleState(session.userId);
-    const extras = current.status === 'active' ? await loadActiveExtras(current.partnerId) : {};
+    const extras = current.status === 'active' ? await loadActiveExtras(current) : {};
     if (!view.isConnected) return;
     body.replaceChildren(...buildBody({ context, profile, current, ...extras }));
   } catch (error) {
@@ -59,17 +60,19 @@ async function load({ context, view, body }) {
 }
 
 // Pareja, reto del día y progreso son complementarios: si alguno falla, el resto del dashboard sigue.
-async function loadActiveExtras(partnerId) {
+async function loadActiveExtras(current) {
   const optional = (promise) => promise.catch((error) => { console.error(error); return null; });
-  const [partner, todayChallenge, progress] = await Promise.all([loadPartnerProfile(partnerId), optional(getTodayChallenge()), optional(getProgress())]);
-  return { partner, todayChallenge, progress };
+  const [partner, todayChallenge, progress, latestGame] = await Promise.all([
+    loadPartnerProfile(current.partnerId), optional(getTodayChallenge()), optional(getProgress()), optional(fetchLatestSession(current.couple.id)),
+  ]);
+  return { partner, todayChallenge, progress, latestGame };
 }
 
-function buildBody({ context, profile, current, partner, todayChallenge, progress }) {
+function buildBody({ context, profile, current, partner, todayChallenge, progress, latestGame }) {
   const { t } = context;
   switch (dashboardState(profile, current)) {
     case DASHBOARD_STATE.ACTIVE:
-      return [buildCouple({ context, profile, current, partner }), buildToday({ context, todayChallenge }), buildProgress({ t, profile, partner, progress }), buildUpcoming(t)];
+      return [buildCouple({ context, profile, current, partner }), buildToday({ context, todayChallenge }), buildProgress({ t, profile, partner, progress }), buildGames({ context, latestGame })];
     case DASHBOARD_STATE.PENDING:
       return [buildPrompt({ t, key: 'pending', href: '#/couple' })];
     case DASHBOARD_STATE.NO_COUPLE:
@@ -150,13 +153,19 @@ function buildMeter({ t, tone, title, name, xp }) {
   return card;
 }
 
-function buildUpcoming(t) {
-  const section = element('section', 'dashboard-upcoming');
-  section.append(element('h2', 'section-title', t('dashboard.upcoming.heading')));
-  const list = element('div', 'features__list');
-  list.append(
-    createCard({ icon: 'games', tone: 'shared', title: t('home.features.games.title'), text: t('dashboard.upcoming.soon') }),
-  );
-  section.append(list);
+// Resumen de "Preguntas de pareja": lleva a /games, donde se juega. Si falla la lectura, solo se ofrece entrar.
+function buildGames({ context, latestGame }) {
+  const { t, locale, session } = context;
+  const section = element('section', 'dashboard-panel dashboard-panel--shared');
+  section.append(element('h2', 'dashboard-panel__title', t('dashboard.games.title')));
+  const info = describeSession(latestGame, { userId: session.userId, locale });
+  const textKey = {
+    [GAME_PHASE.ANSWERING]: 'dashboard.games.answering',
+    [GAME_PHASE.WAITING]: 'dashboard.games.waiting',
+    [GAME_PHASE.COMPLETED]: 'dashboard.games.completed',
+  }[info.phase] ?? 'dashboard.games.none';
+  section.append(element('p', 'dashboard-panel__text', t(textKey, { pending: info.pending, xp: GAME_REWARD_XP })));
+  const actionKey = info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING ? 'dashboard.games.continue' : 'dashboard.games.start';
+  section.append(linkButton(t(actionKey), '#/games'));
   return section;
 }

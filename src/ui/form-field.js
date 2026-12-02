@@ -71,6 +71,16 @@ export function createField({ id, label, type = 'text', autocomplete, hint, maxL
   return { ...assemble({ id, label, control: input, hint, rowExtras }), input };
 }
 
+export function createTextareaField({ id, label, hint, maxLength, rows = 4 }) {
+  const input = element('textarea', 'field__input field__input--multiline');
+  input.id = id;
+  input.name = id;
+  input.rows = rows;
+  input.required = true;
+  if (maxLength) input.maxLength = maxLength;
+  return { ...assemble({ id, label, control: input, hint }), input };
+}
+
 // options: [{ value, label }]. placeholder agrega una primera opción vacía.
 export function createSelectField({ id, label, options, value = '', placeholder, hint }) {
   const select = element('select', 'field__input');

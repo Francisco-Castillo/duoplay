@@ -259,3 +259,9 @@
 }
 
 
+
+.field__input--multiline {
+  min-height: 7rem;
+  resize: vertical;
+  line-height: 1.5;
+}

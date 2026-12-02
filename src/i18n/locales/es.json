@@ -14,6 +14,7 @@
     "login": "Entrar",
     "profile": "Perfil",
     "challenges": "Retos",
+    "games": "Juegos",
     "couple": "Pareja"
   },
   "header": {
@@ -81,9 +82,14 @@
       "level": "Nivel {level}",
       "xp": "{current} / {next} XP"
     },
-    "upcoming": {
-      "heading": "Próximamente",
-      "soon": "Estará disponible en una próxima versión."
+    "games": {
+      "title": "Preguntas de pareja",
+      "none": "Respondan a su ritmo cinco preguntas para conocerse mejor. Cada uno suma {xp} XP al completarlas.",
+      "answering": "Quedan {pending} preguntas por responder en la partida en curso.",
+      "waiting": "Ya respondiste todo. Falta la otra persona, sin apuro.",
+      "completed": "La última partida está completa. ¿Jugamos otra?",
+      "start": "Jugar",
+      "continue": "Continuar"
     }
   },
   "challenges": {
@@ -118,6 +124,57 @@
       "noActiveCouple": "Ya no hay una pareja activa.",
       "noActiveChallenge": "Este reto ya venció. Actualizar la pantalla para ver el de hoy.",
       "noneAvailable": "Por ahora no hay retos disponibles."
+    }
+  },
+  "games": {
+    "title": "Juegos",
+    "loading": "Cargando los juegos…",
+    "needsCouple": {
+      "text": "Los juegos son para dos. Primero hay que tener una pareja activa.",
+      "action": "Ir a la pareja"
+    },
+    "questions": {
+      "title": "Preguntas de pareja",
+      "text": "Cinco preguntas para conocerse mejor. Cada uno responde cuando puede, sin apuro. La respuesta de la otra persona se ve después de responder la misma pregunta. Al completar la partida, cada uno suma {xp} XP."
+    },
+    "progress": "Respondiste {done} de {total} preguntas.",
+    "questionNumber": "Pregunta {number}",
+    "partnerFallback": "la otra persona",
+    "answer": {
+      "label": "Tu respuesta",
+      "hint": "Hasta {max} caracteres. Una vez enviada, no se puede cambiar.",
+      "submit": "Enviar respuesta",
+      "submitting": "Enviando…",
+      "required": "Escribir una respuesta antes de enviar.",
+      "tooLong": "La respuesta es demasiado larga.",
+      "yours": "Tu respuesta",
+      "theirs": "Respuesta de {name}",
+      "noneYours": "Sin respuesta",
+      "notYet": "{name} todavía no respondió esta pregunta."
+    },
+    "status": {
+      "waiting": "Respondiste todas las preguntas. Falta {name}: puede tomarse su tiempo.",
+      "completed": "Partida completa. Cada uno sumó {xp} XP.",
+      "abandoned": "La última partida se abandonó, sin ninguna penalización."
+    },
+    "completedNotice": "¡Partida completa! Ya pueden ver todas las respuestas.",
+    "abandonedNotice": "Partida abandonada. Pueden empezar otra cuando quieran.",
+    "start": "Empezar una partida",
+    "startAnother": "Jugar otra partida",
+    "starting": "Preparando…",
+    "abandon": "Abandonar la partida",
+    "abandonConfirm": "La partida se cerrará para los dos y no sumará XP. ¿Abandonar?",
+    "abandonYes": "Sí, abandonar",
+    "abandonNo": "No, seguir",
+    "abandoning": "Abandonando…",
+    "errors": {
+      "generic": "No se pudo completar la operación. Intentar de nuevo.",
+      "noActiveCouple": "Ya no hay una pareja activa.",
+      "sessionInProgress": "Ya hay una partida en curso.",
+      "sessionNotOpen": "Esta partida ya terminó. Se actualizó la pantalla.",
+      "alreadyAnswered": "Esta pregunta ya fue respondida.",
+      "invalidAnswer": "La respuesta debe tener entre 1 y 500 caracteres.",
+      "noQuestions": "Por ahora no hay preguntas disponibles."
     }
   },
   "about": {

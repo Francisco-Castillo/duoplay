@@ -307,3 +307,83 @@
   font-size: var(--text-sm);
   color: var(--text-muted);
 }
+
+/* Juegos: Preguntas de pareja. Violeta = tu respuesta · coral = la de la otra persona (compartido). */
+.games__body {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.games-panel {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: linear-gradient(160deg, var(--surface-raised), var(--surface));
+  border: 1px solid rgb(255 127 110 / 0.45);
+  border-radius: var(--radius-lg);
+}
+
+.games-panel__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.games-panel__text {
+  color: var(--text-muted);
+}
+
+.question-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  animation: rise var(--duration-base) var(--ease) both;
+}
+
+.question-card--current {
+  border-color: var(--solo);
+}
+
+.question-card__position {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.question-card__text {
+  font-size: var(--text-lg);
+  line-height: 1.4;
+}
+
+.answer {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border-left: 4px solid var(--solo);
+  background: var(--solo-soft);
+  border-radius: var(--radius-sm);
+}
+
+.answer--shared {
+  border-left-color: var(--shared);
+  background: var(--shared-soft);
+}
+
+.answer--empty .answer__text {
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.answer__author {
+  font-size: var(--text-sm);
+  font-weight: 800;
+  color: var(--text-muted);
+}
+
+.answer__text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}

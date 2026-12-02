@@ -14,6 +14,7 @@
     "login": "Logowanie",
     "profile": "Profil",
     "challenges": "Wyzwania",
+    "games": "Gry",
     "couple": "Para"
   },
   "header": {
@@ -81,9 +82,14 @@
       "level": "Poziom {level}",
       "xp": "{current} / {next} XP"
     },
-    "upcoming": {
-      "heading": "Wkrótce",
-      "soon": "Będzie dostępne w jednej z kolejnych wersji."
+    "games": {
+      "title": "Pytania dla pary",
+      "none": "Odpowiedzcie we własnym tempie na pięć pytań, aby lepiej się poznać. Każde z was zdobywa {xp} XP po ich ukończeniu.",
+      "answering": "Masz pytania bez odpowiedzi: {pending}.",
+      "waiting": "Odpowiedziałeś(-aś) na wszystko. Czekamy na drugą osobę, bez pośpiechu.",
+      "completed": "Ostatnia partia jest ukończona. Zagramy jeszcze raz?",
+      "start": "Graj",
+      "continue": "Kontynuuj"
     }
   },
   "challenges": {
@@ -118,6 +124,57 @@
       "noActiveCouple": "Nie ma już aktywnej pary.",
       "noActiveChallenge": "To wyzwanie już wygasło. Odśwież ekran, aby zobaczyć dzisiejsze.",
       "noneAvailable": "Na razie nie ma dostępnych wyzwań."
+    }
+  },
+  "games": {
+    "title": "Gry",
+    "loading": "Ładowanie gier…",
+    "needsCouple": {
+      "text": "Gry są dla dwojga. Najpierw potrzebna jest aktywna para.",
+      "action": "Przejdź do pary"
+    },
+    "questions": {
+      "title": "Pytania dla pary",
+      "text": "Pięć pytań, aby lepiej się poznać. Każde z was odpowiada, kiedy może, bez pośpiechu. Odpowiedź drugiej osoby zobaczysz po odpowiedzi na to samo pytanie. Po ukończeniu partii każde z was zdobywa {xp} XP."
+    },
+    "progress": "Odpowiedzi: {done} z {total}.",
+    "questionNumber": "Pytanie {number}",
+    "partnerFallback": "druga osoba",
+    "answer": {
+      "label": "Twoja odpowiedź",
+      "hint": "Do {max} znaków. Po wysłaniu nie można jej zmienić.",
+      "submit": "Wyślij odpowiedź",
+      "submitting": "Wysyłanie…",
+      "required": "Wpisz odpowiedź przed wysłaniem.",
+      "tooLong": "Odpowiedź jest zbyt długa.",
+      "yours": "Twoja odpowiedź",
+      "theirs": "Odpowiedź: {name}",
+      "noneYours": "Brak odpowiedzi",
+      "notYet": "{name} jeszcze nie odpowiedział(a) na to pytanie."
+    },
+    "status": {
+      "waiting": "Odpowiedziałeś(-aś) na wszystkie pytania. Czekamy na: {name}. Nie ma pośpiechu.",
+      "completed": "Partia ukończona. Każde z was zdobyło {xp} XP.",
+      "abandoned": "Ostatnia partia została porzucona, bez żadnych konsekwencji."
+    },
+    "completedNotice": "Partia ukończona! Możecie zobaczyć wszystkie odpowiedzi.",
+    "abandonedNotice": "Partia porzucona. Możecie zacząć nową, kiedy zechcecie.",
+    "start": "Rozpocznij partię",
+    "startAnother": "Zagraj kolejną partię",
+    "starting": "Przygotowywanie…",
+    "abandon": "Porzuć partię",
+    "abandonConfirm": "Partia zostanie zamknięta dla obojga i nie przyniesie XP. Porzucić?",
+    "abandonYes": "Tak, porzuć",
+    "abandonNo": "Nie, kontynuuj",
+    "abandoning": "Porzucanie…",
+    "errors": {
+      "generic": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+      "noActiveCouple": "Nie ma już aktywnej pary.",
+      "sessionInProgress": "Partia jest już w toku.",
+      "sessionNotOpen": "Ta partia już się zakończyła. Ekran został odświeżony.",
+      "alreadyAnswered": "Na to pytanie już odpowiedziano.",
+      "invalidAnswer": "Odpowiedź musi mieć od 1 do 500 znaków.",
+      "noQuestions": "Na razie nie ma dostępnych pytań."
     }
   },
   "about": {

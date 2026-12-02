@@ -47,3 +47,24 @@ Políticas: `languages_read`, `countries_read`, `profiles_select_own`, `profiles
 - XP: única fuente de verdad = lo registrado. Individual = suma de `xp_awarded` de la persona (incluye parejas archivadas, sin el bono). Pareja = `xp_awarded` de ambas + bonos; deja de existir al archivarse.
 - Sin rachas ni castigos: un reto vencido solo deja de estar disponible.
 - El nivel se calcula en el cliente con `levelProgress()` (100 XP por nivel, regla provisoria).
+
+## Partidas y "Preguntas de pareja" (etapa 5, migración 0006)
+
+La base de partidas es **genérica** (sirve a todos los juegos y a ambos modos); lo específico de este juego va en tablas `question_*`.
+
+| Tabla | Contenido | Reglas |
+|---|---|---|
+| `game_sessions` | `couple_id`, `game_type`, `mode` (`async` / `simultaneous`), `status` (`in_progress`, `completed`, `abandoned`), `created_by`, `ended_at` | Índice único parcial: una partida en curso por pareja y juego. Nace en curso, solo en parejas activas; pasa a completada o abandonada una vez. No se borra |
+| `game_participants` | `session_id`, `couple_id`, `user_id`, `xp_awarded` | Las dos personas de la pareja. El XP se fija una sola vez y solo al completar |
+| `question_bank` | Catálogo: `id` (`q-NNN`), `text_es`, `text_pl`, `is_active` | Lectura para `authenticated`. Una pregunta se retira con `is_active = false` |
+| `session_questions` | Las 5 preguntas de la partida y su `position` | Inmutable |
+| `question_answers` | `session_id`, `position`, `user_id`, `answer` (1–500, sin espacios en los extremos) | Una por persona y pregunta; inmutable. FK compuestas: solo participantes |
+
+**Funciones** (únicas vías de escritura, identidad desde `auth.uid()`): `start_game_session(game_type, mode)`, `submit_answer(session_id, position, answer)`, `abandon_game_session(session_id)`. `get_progress()` (reemplazada) suma también el XP de los juegos.
+
+**Reglas:**
+- Solo `couple-questions` en modo `async` se puede iniciar; `simultaneous` existe en el esquema pero la función lo rechaza hasta que llegue Realtime.
+- 5 preguntas por partida, elegidas de forma determinista por pareja y número de partida, evitando las 20 más recientes de esa pareja.
+- **Visibilidad (RLS):** de `question_answers` ves las tuyas y, de la otra persona, solo las de preguntas que ya respondiste (`policy_helpers.has_answered`). Quien no es de la pareja no ve nada.
+- Al responder las dos personas todas las preguntas, la partida se completa y cada una recibe 20 XP. Sin XP parcial. Abandonar no tiene penalización ni XP. Un trigger impide completar una partida sin todas las respuestas.
+- Una pareja archivada conserva sus partidas como historial de solo lectura. El XP individual se conserva; el de la pareja deja de existir.

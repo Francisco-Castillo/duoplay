@@ -1,4 +1,4 @@
-# Arquitectura (estado: etapa 3)
+# Arquitectura (estado: etapa 5)
 
 SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual por GitHub Pages. Sin dependencias de runtime salvo supabase-js por CDN. `package.json` no tiene dependencias: solo habilita ES modules y `npm test` (runner nativo de Node).
 
@@ -26,8 +26,10 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `src/i18n/locales/*.json` | Textos es y pl. `_meta.review_status` indica el estado de revisión |
 | `src/ui/*` | Componentes sin estado: iconos, marca, tarjeta, selector de idioma, campos de formulario, avisos, avatar y selector de avatares |
 | `src/views/*` | Una pantalla por ruta. Contrato: `render({ t })` devuelve un nodo DOM |
-| `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, progreso individual y compartido, "próximamente"). Muestra el reto del día y el XP real (individual y de la pareja) que calcula el servidor |
+| `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, reto del día, progreso individual y compartido, y resumen del juego). Muestra el reto del día y el XP real (individual y de la pareja) que calcula el servidor |
 | `src/views/challenges/` | `/challenges`: reto del día, completarlo y ver el estado de ambos. La tarjeta del reto vive en `src/ui/challenge-card.js` |
+| `src/views/games/` | `/games`: "Preguntas de pareja" (empezar, responder, ver las respuestas de la otra persona, abandonar). Una sola pantalla con estados, sin parámetros de ruta |
+| `src/data/games.repo.js`, `src/services/game-state.js` | Lectura de la partida más reciente y RPC; fase de la partida, validación de la respuesta y errores a claves i18n (puro) |
 | `src/data/challenges.repo.js`, `src/services/challenge-state.js` | RPC de retos y progreso; estado, idioma del contenido y errores a claves i18n (puro) |
 | `src/services/couple-state-loader.js`, `dashboard-state.js`, `level-progress.js` | Lectura compartida de perfil + pareja vigente; qué mostrar en el dashboard; nivel a partir del XP (100 XP por nivel, regla provisoria) |
 | `assets/css/*` | `tokens.css` (variables), `base.css`, `components.css`, `views/home.css` |
