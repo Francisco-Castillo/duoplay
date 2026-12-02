@@ -44,6 +44,11 @@ export async function regenerateInvite(client = getClient()) {
   return unwrap(await client.rpc('regenerate_invite'), 'regenerate_invite');
 }
 
+// Solo para parejas activas; cualquiera de los dos integrantes puede hacerlo.
+export async function updateCoupleTimezone(timezone, client = getClient()) {
+  return unwrap(await client.rpc('update_couple_timezone', { p_timezone: timezone }), 'update_couple_timezone');
+}
+
 // 'cancelled' (pareja pendiente borrada) o 'archived' (pareja activa archivada).
 export async function leaveCouple(client = getClient()) {
   return unwrap(await client.rpc('leave_couple'), 'leave_couple');

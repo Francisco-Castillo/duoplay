@@ -135,6 +135,12 @@
   gap: var(--space-3);
 }
 
+.couple-section {
+  margin-top: var(--space-5);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--border);
+}
+
 .couple-members {
   display: grid;
   gap: var(--space-3);

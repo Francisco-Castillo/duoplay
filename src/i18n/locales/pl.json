@@ -246,7 +246,18 @@
       "you": "Ja",
       "partnerUnknown": "Osoba bez dostępnego profilu",
       "since": "Razem od: {date}",
-      "timezone": "Strefa czasowa pary"
+      "timezone": "Strefa czasowa pary",
+      "timezoneHint": "Określa, kiedy zaczyna się każdy dzień wyzwań. Każda z osób może ją zmienić.",
+      "timezoneSave": "Zapisz strefę czasową",
+      "timezoneSaving": "Zapisywanie…",
+      "timezoneSaved": "Strefa czasowa zaktualizowana.",
+      "archive": "Zarchiwizuj parę",
+      "archiveText": "Archiwizacja zamyka parę dla obu osób: historia zostaje w trybie tylko do odczytu, a każda z osób może założyć nową parę lub dołączyć do innej.",
+      "archiveConfirm": "Ta czynność dotyczy obu osób i jest nieodwracalna. Zarchiwizować parę?",
+      "archiveYes": "Tak, zarchiwizuj",
+      "archiveNo": "Nie, zostaw",
+      "archiving": "Archiwizowanie…",
+      "archived": "Para zarchiwizowana. Możecie teraz założyć nową parę lub dołączyć do innej."
     },
     "joined": "Gotowe! Jesteście teraz parą.",
     "errors": {

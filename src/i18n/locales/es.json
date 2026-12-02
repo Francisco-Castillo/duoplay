@@ -246,7 +246,18 @@
       "you": "Yo",
       "partnerUnknown": "Integrante sin perfil disponible",
       "since": "Juntos desde el {date}",
-      "timezone": "Zona horaria de la pareja"
+      "timezone": "Zona horaria de la pareja",
+      "timezoneHint": "Define cuándo empieza cada día para los retos. Cualquiera de los dos puede cambiarla.",
+      "timezoneSave": "Guardar zona horaria",
+      "timezoneSaving": "Guardando…",
+      "timezoneSaved": "Zona horaria actualizada.",
+      "archive": "Archivar pareja",
+      "archiveText": "Archivar cierra la pareja para las dos personas: el historial se conserva en modo lectura y ambas quedan libres para crear o unirse a otra pareja.",
+      "archiveConfirm": "Esta acción afecta a las dos personas y no se puede deshacer. ¿Archivar la pareja?",
+      "archiveYes": "Sí, archivar",
+      "archiveNo": "No, mantener",
+      "archiving": "Archivando…",
+      "archived": "Pareja archivada. Ya se puede crear una nueva o unirse a otra."
     },
     "joined": "¡Listo! Ya forman una pareja.",
     "errors": {

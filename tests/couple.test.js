@@ -5,7 +5,7 @@ import { formatInviteCode, isValidInviteCode, normalizeInviteCode } from '../src
 import { COUPLE_STATUS, coupleSignature, coupleStatus, isInviteExpired, selectCurrentCouple } from '../src/services/couple-status.js';
 import { coupleErrorKey, joinReasonKey } from '../src/services/couple-errors.js';
 import { SupabaseUnavailableError } from '../src/core/supabase-client.js';
-import { CoupleError, createCouple, fetchMyCouples, fetchPartnerProfile, joinCouple, leaveCouple, regenerateInvite } from '../src/data/couples.repo.js';
+import { CoupleError, createCouple, fetchMyCouples, fetchPartnerProfile, joinCouple, leaveCouple, regenerateInvite, updateCoupleTimezone } from '../src/data/couples.repo.js';
 
 test('invite-code: normaliza mayúsculas, espacios y guiones', () => {
   assert.equal(normalizeInviteCode(' abcd-efgh '), 'ABCDEFGH');
@@ -83,8 +83,10 @@ test('couples.repo: las operaciones llaman a las funciones del servidor sin envi
   await createCouple({ kind: 'national', timezone: 'UTC' }, client);
   assert.deepEqual(await joinCouple('ABCD-EFGH', client), { ok: true, coupleId: 'c9' });
   await regenerateInvite(client);
+  await updateCoupleTimezone('Europe/Warsaw', client);
   await leaveCouple(client);
-  assert.deepEqual(client.calls.map((call) => call.rpc), ['create_couple', 'join_couple', 'regenerate_invite', 'leave_couple']);
+  assert.deepEqual(client.calls.map((call) => call.rpc), ['create_couple', 'join_couple', 'regenerate_invite', 'update_couple_timezone', 'leave_couple']);
+  assert.deepEqual(client.calls[3].args, { p_timezone: 'Europe/Warsaw' });
   assert.deepEqual(client.calls[0].args, { p_kind: 'national', p_timezone: 'UTC' });
   assert.deepEqual(client.calls[1].args, { p_code: 'ABCD-EFGH' });
   assert.ok(client.calls.every((call) => !JSON.stringify(call.args ?? {}).match(/user|uid|created_by/i)));

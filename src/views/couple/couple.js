@@ -1,6 +1,6 @@
 import { fetchCountries } from '../../data/catalogs.repo.js';
 import { fetchMyProfile } from '../../data/profiles.repo.js';
-import { createCouple, fetchMyCouples, fetchPartnerProfile, joinCouple, leaveCouple, regenerateInvite } from '../../data/couples.repo.js';
+import { createCouple, fetchMyCouples, fetchPartnerProfile, joinCouple, leaveCouple, regenerateInvite, updateCoupleTimezone } from '../../data/couples.repo.js';
 import { formatDate } from '../../i18n/format.js';
 import { createNameFormatter } from '../../i18n/names.js';
 import { coupleErrorKey, joinReasonKey } from '../../services/couple-errors.js';
@@ -14,6 +14,8 @@ import { createNotice } from '../../ui/notice.js';
 
 const POLL_INTERVAL_MS = 5000;
 const KINDS = ['national', 'international'];
+// Si el servidor dice que la pareja ya no está como se mostraba (la otra persona archivó), se vuelve a leer el estado.
+const STALE_REASONS = ['no_active_couple', 'no_couple', 'no_pending_couple'];
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -109,7 +111,7 @@ function createController({ context, view, body }) {
     }
     const actions = { reload: load, showNotice };
     if (current.status === COUPLE_STATUS.ACTIVE) {
-      body.replaceChildren(...notices, await buildActive({ context, profile, current }));
+      body.replaceChildren(...notices, await buildActive({ context, profile, current, actions }));
     } else if (current.status === COUPLE_STATUS.PENDING) {
       body.replaceChildren(...notices, buildPending({ context, profile, current, actions }));
     } else if (!isProfileComplete(profile)) {
@@ -295,7 +297,7 @@ function buildPending({ context, profile, current, actions }) {
   const cancel = button(t('couple.pending.cancel'), 'button button--block button--ghost');
   cancel.addEventListener('click', () => {
     cancel.hidden = true;
-    cancelBox.replaceChildren(...buildCancelConfirm({ t, actions, feedback, restore: () => { cancelBox.replaceChildren(); cancel.hidden = false; } }));
+    cancelBox.replaceChildren(...buildLeaveConfirm({ t, actions, feedback, keys: LEAVE_KEYS.pending, restore: () => { cancelBox.replaceChildren(); cancel.hidden = false; } }));
     cancelBox.querySelector('button')?.focus();
   });
 
@@ -304,23 +306,30 @@ function buildPending({ context, profile, current, actions }) {
   return section;
 }
 
-function buildCancelConfirm({ t, actions, feedback, restore }) {
-  const question = element('p', 'couple-meta', t('couple.pending.cancelConfirm'));
+const LEAVE_KEYS = {
+  pending: { question: 'couple.pending.cancelConfirm', yes: 'couple.pending.cancelYes', no: 'couple.pending.cancelNo', busy: 'couple.pending.cancelling', done: 'couple.pending.cancelled' },
+  active: { question: 'couple.active.archiveConfirm', yes: 'couple.active.archiveYes', no: 'couple.active.archiveNo', busy: 'couple.active.archiving', done: 'couple.active.archived' },
+};
+
+// Confirmación en línea para salir de la pareja (cancelar la invitación o archivar la pareja activa).
+function buildLeaveConfirm({ t, actions, feedback, keys, restore }) {
+  const question = element('p', 'couple-meta', t(keys.question));
   question.setAttribute('role', 'alert');
   const row = element('div', 'couple-confirm__buttons');
-  const keep = button(t('couple.pending.cancelNo'), 'button button--ghost');
-  const confirm = button(t('couple.pending.cancelYes'), 'button');
+  const keep = button(t(keys.no), 'button button--ghost');
+  const confirm = button(t(keys.yes), 'button');
   keep.addEventListener('click', restore);
   confirm.addEventListener('click', async () => {
-    setBusy(confirm, true, t('couple.pending.cancelYes'), t('couple.pending.cancelling'));
+    setBusy(confirm, true, t(keys.yes), t(keys.busy));
     keep.disabled = true;
     try {
       await leaveCouple();
-      actions.showNotice('couple.pending.cancelled');
+      actions.showNotice(keys.done);
       await actions.reload();
     } catch (error) {
       console.error(error);
       feedback.replaceChildren(createNotice(t(coupleErrorKey(error)), 'warn'));
+      if (STALE_REASONS.includes(error.reason)) return actions.reload();
       restore();
     }
   });
@@ -329,9 +338,9 @@ function buildCancelConfirm({ t, actions, feedback, restore }) {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Pareja activa: resumen (cambiar la zona horaria y archivar llegan en el siguiente incremento)
+// Pareja activa: resumen, cambio de zona horaria y archivado
 // ---------------------------------------------------------------------------------------------
-async function buildActive({ context, profile, current }) {
+async function buildActive({ context, profile, current, actions }) {
   const { t, locale } = context;
   const { couple } = current;
   const names = createNameFormatter(locale);
@@ -347,7 +356,55 @@ async function buildActive({ context, profile, current }) {
   members.append(buildMember({ t, names, knownCountries, person: partner }));
   const since = formatDate(couple.activated_at, locale, { timeZone: couple.timezone, dateStyle: 'long' });
   section.append(members, element('p', 'couple-meta', `${t(`couple.kind.${couple.kind}`)} · ${t('couple.active.timezone')}: ${couple.timezone.replaceAll('_', ' ')} · ${t('couple.active.since', { date: since })}`));
+  section.append(buildTimezoneForm({ t, couple, actions }), buildArchive({ t, actions }));
   return section;
+}
+
+function buildTimezoneForm({ t, couple, actions }) {
+  const form = element('form', 'form couple-section');
+  form.noValidate = true;
+  const timezone = createSelectField({
+    id: 'couple-active-timezone', label: t('couple.active.timezone'), hint: t('couple.active.timezoneHint'),
+    options: timezoneOptions(supportedTimezones(), couple.timezone).map((value) => ({ value, label: value.replaceAll('_', ' ') })),
+    value: couple.timezone,
+  });
+  const feedback = element('div', 'form__feedback');
+  const label = t('couple.active.timezoneSave');
+  const submit = createSubmitButton(label);
+  form.append(timezone.element, feedback, submit);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    feedback.replaceChildren();
+    if (timezone.select.value === couple.timezone) return;
+    setBusy(submit, true, label, t('couple.active.timezoneSaving'));
+    try {
+      await updateCoupleTimezone(timezone.select.value);
+      actions.showNotice('couple.active.timezoneSaved');
+      await actions.reload();
+    } catch (error) {
+      console.error(error);
+      feedback.replaceChildren(createNotice(t(coupleErrorKey(error)), 'warn'));
+      setBusy(submit, false, label, t('couple.active.timezoneSaving'));
+      if (STALE_REASONS.includes(error.reason)) await actions.reload();
+    }
+  });
+  return form;
+}
+
+function buildArchive({ t, actions }) {
+  const box = element('div', 'couple-section couple-actions');
+  const feedback = element('div', 'form__feedback');
+  const confirmBox = element('div', 'couple-confirm');
+  const archive = button(t('couple.active.archive'), 'button button--block button--ghost');
+  const restore = () => { confirmBox.replaceChildren(); archive.hidden = false; };
+  archive.addEventListener('click', () => {
+    archive.hidden = true;
+    confirmBox.replaceChildren(...buildLeaveConfirm({ t, actions, feedback, keys: LEAVE_KEYS.active, restore }));
+    confirmBox.querySelector('button')?.focus();
+  });
+  box.append(element('p', 'couple-meta', t('couple.active.archiveText')), feedback, archive, confirmBox);
+  return box;
 }
 
 function buildMember({ t, names, knownCountries, person, suffix }) {
