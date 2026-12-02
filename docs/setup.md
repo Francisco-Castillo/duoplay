@@ -40,7 +40,9 @@ git remote add origin git@github.com:USUARIO/duoplay.git
 
 ## 4. Publicación con GitHub Pages (se hará en la etapa 0)
 
-Settings → Pages → Source: *Deploy from a branch* → rama `main`, carpeta `/ (root)`. La URL será `https://USUARIO.github.io/duoplay/`.
+Settings → Pages → Source: **GitHub Actions**. Cada push a `main` ejecuta `.github/workflows/deploy.yml`: corre `npm test`, genera el sitio con `scripts/stamp-version.mjs` y lo despliega. La URL será `https://USUARIO.github.io/duoplay/`.
+
+El paso de versionado añade `?v=<commit>` a los módulos, hojas de estilo y textos JSON, para que cada despliegue invalide la caché del navegador (GitHub Pages no permite configurar cabeceras). El código fuente no cambia: en local se sigue usando tal cual, sin build. Para probar el resultado: `node scripts/stamp-version.mjs _site local1` y servir `_site/`.
 
 ## 5. Servidor local (a partir de la etapa 0)
 

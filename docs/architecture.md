@@ -68,7 +68,8 @@ Limitaciones: `frame-ancestors` y `report-uri` no funcionan en un `<meta>`, así
 
 ## Despliegue y entornos
 
-- GitHub Pages, rama `main`, raíz. URL: `https://francisco-castillo.github.io/duoplay/`.
+- GitHub Pages, desplegado por GitHub Actions en cada push a `main` (con tests previos y versionado `?v=<commit>` de los recursos; ver `docs/setup.md`). El código fuente se sirve tal cual en local.
+- (Antes: rama `main`, raíz.) URL: `https://francisco-castillo.github.io/duoplay/`.
 - El sitio publicado usa `prod`, que **temporalmente apunta al proyecto de desarrollo** (sin datos reales aún; ver comentario en `config/environments.js`). Al crear el proyecto de producción hay que completar `prod` y agregar su dominio a `connect-src`.
 - Servidor local: `python3 -m http.server 8000` (los ES modules no funcionan desde `file://`).
 

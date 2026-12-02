@@ -13,7 +13,7 @@ npm test                      # pruebas unitarias (Node ≥ 20, sin dependencias
 
 ## Stack
 
-HTML, CSS y JavaScript vanilla (ES modules), Supabase (PostgreSQL, Auth, Realtime, RLS) y GitHub Pages. Sin framework ni build step.
+HTML, CSS y JavaScript vanilla (ES modules), Supabase (PostgreSQL, Auth, Realtime, RLS) y GitHub Pages. Sin framework ni build local (el despliegue solo añade una versión a las URLs para invalidar la caché).
 
 ## Documentación
 

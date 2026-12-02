@@ -13,6 +13,7 @@ import { createI18n } from './i18n/i18n.js';
 import { renderLanguageSwitcher } from './ui/language-switcher.js';
 import { createLogoMark } from './ui/logo.js';
 import { createIcon } from './ui/icons.js';
+import { withModuleVersion } from './core/module-version.js';
 
 // Carga diferida por ruta: cada pantalla se descarga solo cuando se visita.
 const routes = {
@@ -36,7 +37,7 @@ const banner = document.getElementById('system-banner');
 
 const i18n = createI18n({
   loadDictionary: async (code) => {
-    const response = await fetch(new URL(`./i18n/locales/${code}.json`, import.meta.url));
+    const response = await fetch(withModuleVersion(new URL(`./i18n/locales/${code}.json`, import.meta.url), import.meta.url));
     if (!response.ok) throw new Error(`No se pudo cargar el idioma "${code}" (${response.status})`);
     return response.json();
   },

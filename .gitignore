@@ -27,3 +27,6 @@ Thumbs.db
 
 # Claude Code: configuración local personal
 .claude/settings.local.json
+
+# Salida del despliegue (scripts/stamp-version.mjs)
+_site/
