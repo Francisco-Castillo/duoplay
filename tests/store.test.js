@@ -34,9 +34,9 @@ test('entornos: localhost es dev; cualquier otro host es prod', () => {
   assert.equal(getEnvironment('localhost').name, 'dev');
 });
 
-test('entornos: dev está configurado; prod no (no se inventan valores)', () => {
+test('entornos: dev y prod (temporalmente el mismo proyecto) están configurados', () => {
   assert.equal(isEnvironmentConfigured(getEnvironment('localhost')), true);
-  assert.equal(isEnvironmentConfigured(getEnvironment('francisco-castillo.github.io')), false);
+  assert.equal(isEnvironmentConfigured(getEnvironment('francisco-castillo.github.io')), true);
   assert.equal(isEnvironmentConfigured({ supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'k' }), true);
   assert.equal(isEnvironmentConfigured({ supabaseUrl: null, supabaseAnonKey: 'k' }), false);
 });

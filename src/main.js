@@ -1,8 +1,13 @@
-// Arranque: i18n, store, shell (cabecera, navegación, aviso) y router. Sin lógica de negocio.
+// Arranque: i18n, store, sesión, shell (cabecera, navegación, aviso) y router. Sin lógica de negocio.
 
 import { createStore } from './core/store.js';
 import { createRouter } from './core/router.js';
 import { getSupabaseStatus } from './core/supabase-client.js';
+import { ACCESS, resolveAccess } from './core/access.js';
+import { initialSessionState, startSession } from './core/session.js';
+import { cleanAuthRedirectUrl, parseAuthRedirect } from './core/auth-redirect.js';
+import { authErrorKey } from './services/auth-errors.js';
+import * as authRepo from './data/auth.repo.js';
 import { createI18n } from './i18n/i18n.js';
 import { renderLanguageSwitcher } from './ui/language-switcher.js';
 import { createLogoMark } from './ui/logo.js';
@@ -10,8 +15,14 @@ import { createIcon } from './ui/icons.js';
 
 // Carga diferida por ruta: cada pantalla se descarga solo cuando se visita.
 const routes = {
-  '/': () => import('./views/home/home.js'),
-  '/about': () => import('./views/about/about.js'),
+  '/': { access: ACCESS.PUBLIC, load: () => import('./views/home/home.js') },
+  '/about': { access: ACCESS.PUBLIC, load: () => import('./views/about/about.js') },
+  '/login': { access: ACCESS.GUEST, load: () => import('./views/login/login.js') },
+  '/register': { access: ACCESS.GUEST, load: () => import('./views/register/register.js') },
+  '/forgot-password': { access: ACCESS.GUEST, load: () => import('./views/forgot-password/forgot-password.js') },
+  // Pública: se llega con la sesión de recuperación ya establecida; la vista comprueba que exista.
+  '/reset-password': { access: ACCESS.PUBLIC, load: () => import('./views/reset-password/reset-password.js') },
+  '/profile': { access: ACCESS.PRIVATE, load: () => import('./views/profile/profile.js') },
 };
 const loadNotFound = () => import('./views/not-found/not-found.js');
 
@@ -27,18 +38,39 @@ const i18n = createI18n({
   },
 });
 
-const store = createStore({ locale: i18n.getLocale(), path: null });
+const store = createStore({ locale: i18n.getLocale(), path: null, session: initialSessionState, notice: null });
 let currentNavigation = null;
 let renderToken = 0;
 
+const navigate = (path) => window.location.assign(`#${path}`);
+const setNotice = (notice) => store.set({ notice });
+const consumeNotice = () => {
+  const { notice } = store.get();
+  if (notice) store.set({ notice: null });
+  return notice;
+};
+
 async function renderView({ moveFocus }) {
   if (!currentNavigation) return;
+  const decision = resolveAccess(currentNavigation.route, store.get().session.status);
+  if (decision.redirect) {
+    window.location.replace(`#${decision.redirect}`);
+    return;
+  }
+  if (!decision.allowed) return;
+
   const token = ++renderToken;
-  const { route } = currentNavigation;
   try {
-    const module = await (route ? route.load() : loadNotFound());
+    const module = await (currentNavigation.route ? currentNavigation.route.load() : loadNotFound());
     if (token !== renderToken) return;
-    const view = module.render({ t: i18n.t });
+    const view = module.render({
+      t: i18n.t,
+      locale: i18n.getLocale(),
+      session: store.get().session,
+      navigate,
+      setNotice,
+      consumeNotice,
+    });
     outlet.replaceChildren(view);
     if (moveFocus) view.querySelector('h1')?.focus({ preventScroll: true });
   } catch (error) {
@@ -56,11 +88,7 @@ function renderShell() {
   document.documentElement.lang = locale;
   i18n.applyTranslations(document);
   document.title = `${i18n.t('app.name')} · ${i18n.t('app.tagline')}`;
-  renderLanguageSwitcher(switcher, {
-    supported: i18n.supported,
-    current: locale,
-    onSelect: changeLocale,
-  });
+  renderLanguageSwitcher(switcher, { supported: i18n.supported, current: locale, onSelect: changeLocale });
 }
 
 async function changeLocale(code) {
@@ -75,10 +103,14 @@ async function changeLocale(code) {
   switcher.querySelector('[aria-pressed="true"]')?.focus();
 }
 
-function updateNavigationState(path) {
+// Muestra "Entrar" a invitados y "Perfil" a personas con sesión; marca la ruta activa.
+function updateNavigationState() {
+  const { path, session } = store.get();
+  const authenticated = session.status === 'authenticated';
   for (const link of document.querySelectorAll('.bottom-nav__link')) {
-    const active = link.dataset.route === path;
-    if (active) link.setAttribute('aria-current', 'page');
+    const audience = link.dataset.audience;
+    link.hidden = (audience === 'guest' && authenticated) || (audience === 'private' && !authenticated);
+    if (link.dataset.route === path) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }
@@ -89,8 +121,28 @@ function setUpStaticIcons() {
 }
 
 function showSupabaseWarningIfNeeded() {
-  const { libraryLoaded } = getSupabaseStatus();
-  banner.hidden = libraryLoaded;
+  banner.hidden = getSupabaseStatus().libraryLoaded;
+}
+
+// Vuelta desde un correo: un enlace vencido o ya usado llega como error; un código que no se pudo
+// canjear (p. ej. abierto en otro navegador) deja la sesión anónima.
+function handleAuthRedirect() {
+  const redirect = parseAuthRedirect(window.location.search, window.location.hash);
+  if (!redirect) return null;
+  if (redirect.kind === 'error') {
+    store.set({ notice: { key: authErrorKey({ code: redirect.code }), tone: 'warn' } });
+    cleanAuthRedirectUrl(window, '/login');
+  }
+  return redirect;
+}
+
+function finishAuthRedirect(redirect) {
+  if (redirect?.kind !== 'code') return;
+  cleanAuthRedirectUrl(window);
+  if (store.get().session.status !== 'authenticated') {
+    store.set({ notice: { key: 'auth.notices.linkNotApplied', tone: 'info' } });
+    window.location.replace('#/login');
+  }
 }
 
 async function start() {
@@ -108,11 +160,23 @@ async function start() {
       renderShell();
       renderView({ moveFocus: false });
     }
-    if (keys.includes('path')) updateNavigationState(state.path);
+    if (keys.includes('path')) updateNavigationState();
+    if (keys.includes('session')) {
+      updateNavigationState();
+      if (state.session.recovery && state.session.status === 'authenticated') {
+        window.location.replace('#/reset-password');
+      } else if (state.session.status !== previous.session.status || state.session.available !== previous.session.available) {
+        renderView({ moveFocus: false });
+      }
+    }
   });
 
   renderShell();
   showSupabaseWarningIfNeeded();
+  const redirect = handleAuthRedirect();
+
+  await startSession({ store, auth: authRepo });
+  finishAuthRedirect(redirect);
 
   createRouter({
     routes,

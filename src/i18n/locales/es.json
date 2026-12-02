@@ -10,7 +10,9 @@
   "nav": {
     "label": "Navegación principal",
     "home": "Inicio",
-    "about": "Acerca de"
+    "about": "Acerca de",
+    "login": "Entrar",
+    "profile": "Perfil"
   },
   "header": {
     "languageLabel": "Idioma de la interfaz",
@@ -78,5 +80,86 @@
   "errors": {
     "supabaseUnavailable": "No se pudo cargar supabase-js, necesaria para conectarse al servidor. La aplicación sigue funcionando, pero sin conexión de datos.",
     "viewLoad": "No se pudo cargar esta pantalla."
+  },
+  "validation": {
+    "email": {
+      "invalid": "Ingresar un correo electrónico válido."
+    },
+    "password": {
+      "required": "Ingresar la contraseña.",
+      "tooShort": "La contraseña debe tener al menos {count} caracteres.",
+      "tooLong": "La contraseña es demasiado larga."
+    },
+    "displayName": {
+      "required": "Ingresar un nombre.",
+      "tooLong": "El nombre admite hasta 40 caracteres."
+    }
+  },
+  "auth": {
+    "common": {
+      "email": "Correo electrónico",
+      "password": "Contraseña",
+      "showPassword": "Mostrar",
+      "hidePassword": "Ocultar",
+      "sending": "Enviando…",
+      "backToLogin": "Volver a iniciar sesión",
+      "emailLanguageNote": "Por ahora, los correos automáticos pueden llegar en inglés."
+    },
+    "login": {
+      "title": "Iniciar sesión",
+      "submit": "Entrar",
+      "submitting": "Entrando…",
+      "toRegister": "Crear una cuenta",
+      "toForgot": "Recuperar contraseña"
+    },
+    "register": {
+      "title": "Crear cuenta",
+      "displayName": "Nombre para mostrar",
+      "displayNameHint": "Es el nombre que verá la otra persona.",
+      "passwordHint": "Mínimo {count} caracteres.",
+      "submit": "Crear cuenta",
+      "submitting": "Creando…",
+      "toLogin": "Ya tengo una cuenta"
+    },
+    "checkEmail": {
+      "title": "Correo enviado",
+      "text": "Se envió un mensaje a {email}. Al abrir el enlace se confirma la cuenta. Si no aparece, revisar la carpeta de spam.",
+      "resend": "Reenviar correo",
+      "resent": "Correo reenviado."
+    },
+    "forgot": {
+      "title": "Recuperar contraseña",
+      "intro": "Se enviará un enlace para elegir una contraseña nueva.",
+      "submit": "Enviar enlace",
+      "sent": "Si el correo corresponde a una cuenta, se envió un enlace para restablecer la contraseña."
+    },
+    "reset": {
+      "title": "Nueva contraseña",
+      "newPassword": "Contraseña nueva",
+      "submit": "Guardar contraseña",
+      "invalidLink": "El enlace no es válido o venció. Solicitar uno nuevo.",
+      "requestNew": "Solicitar enlace nuevo"
+    },
+    "logout": "Cerrar sesión",
+    "notices": {
+      "passwordUpdated": "Contraseña actualizada.",
+      "linkNotApplied": "No se pudo iniciar sesión con el enlace. Si el correo ya se confirmó, se puede iniciar sesión normalmente. Si era una recuperación de contraseña, abrir el enlace en el mismo navegador donde se pidió."
+    },
+    "errors": {
+      "invalidCredentials": "Correo o contraseña incorrectos.",
+      "emailNotConfirmed": "El correo todavía no está confirmado. Se puede reenviar el mensaje de confirmación.",
+      "weakPassword": "La contraseña es demasiado débil.",
+      "samePassword": "La contraseña nueva debe ser distinta de la actual.",
+      "rateLimited": "Se alcanzó el límite de envíos de correo. Esperar un rato y volver a intentar.",
+      "linkExpired": "El enlace venció o ya se usó. Se puede solicitar uno nuevo.",
+      "signupDisabled": "El registro no está disponible en este momento.",
+      "network": "No hay conexión con el servidor. Intentar de nuevo.",
+      "unavailable": "El servidor no está disponible en este momento.",
+      "unknown": "Ocurrió un error inesperado. Intentar de nuevo."
+    }
+  },
+  "profile": {
+    "title": "Perfil",
+    "loadFailed": "No se pudo cargar el perfil."
   }
 }

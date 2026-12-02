@@ -10,7 +10,9 @@
   "nav": {
     "label": "Nawigacja główna",
     "home": "Start",
-    "about": "O aplikacji"
+    "about": "O aplikacji",
+    "login": "Logowanie",
+    "profile": "Profil"
   },
   "header": {
     "languageLabel": "Język interfejsu",
@@ -78,5 +80,86 @@
   "errors": {
     "supabaseUnavailable": "Nie udało się załadować supabase-js, potrzebnego do połączenia z serwerem. Aplikacja działa dalej, ale bez dostępu do danych.",
     "viewLoad": "Nie udało się załadować tego ekranu."
+  },
+  "validation": {
+    "email": {
+      "invalid": "Podaj prawidłowy adres e-mail."
+    },
+    "password": {
+      "required": "Podaj hasło.",
+      "tooShort": "Hasło musi mieć co najmniej {count} znaków.",
+      "tooLong": "Hasło jest zbyt długie."
+    },
+    "displayName": {
+      "required": "Podaj nazwę.",
+      "tooLong": "Nazwa może mieć maksymalnie 40 znaków."
+    }
+  },
+  "auth": {
+    "common": {
+      "email": "Adres e-mail",
+      "password": "Hasło",
+      "showPassword": "Pokaż",
+      "hidePassword": "Ukryj",
+      "sending": "Wysyłanie…",
+      "backToLogin": "Wróć do logowania",
+      "emailLanguageNote": "Na razie wiadomości automatyczne mogą przychodzić po angielsku."
+    },
+    "login": {
+      "title": "Logowanie",
+      "submit": "Zaloguj się",
+      "submitting": "Logowanie…",
+      "toRegister": "Utwórz konto",
+      "toForgot": "Odzyskaj hasło"
+    },
+    "register": {
+      "title": "Tworzenie konta",
+      "displayName": "Nazwa wyświetlana",
+      "displayNameHint": "Tę nazwę zobaczy druga osoba.",
+      "passwordHint": "Co najmniej {count} znaków.",
+      "submit": "Utwórz konto",
+      "submitting": "Tworzenie…",
+      "toLogin": "Mam już konto"
+    },
+    "checkEmail": {
+      "title": "Wiadomość wysłana",
+      "text": "Wiadomość została wysłana na adres {email}. Kliknięcie w link potwierdza konto. Jeśli jej nie widać, sprawdź folder spam.",
+      "resend": "Wyślij ponownie",
+      "resent": "Wiadomość wysłana ponownie."
+    },
+    "forgot": {
+      "title": "Odzyskiwanie hasła",
+      "intro": "Zostanie wysłany link do ustawienia nowego hasła.",
+      "submit": "Wyślij link",
+      "sent": "Jeśli adres należy do konta, wysłano link do zresetowania hasła."
+    },
+    "reset": {
+      "title": "Nowe hasło",
+      "newPassword": "Nowe hasło",
+      "submit": "Zapisz hasło",
+      "invalidLink": "Link jest nieprawidłowy lub wygasł. Poproś o nowy.",
+      "requestNew": "Poproś o nowy link"
+    },
+    "logout": "Wyloguj się",
+    "notices": {
+      "passwordUpdated": "Hasło zostało zmienione.",
+      "linkNotApplied": "Nie udało się zalogować za pomocą linku. Jeśli adres e-mail został już potwierdzony, możesz zalogować się normalnie. Jeśli to było odzyskiwanie hasła, otwórz link w tej samej przeglądarce, w której go zażądano."
+    },
+    "errors": {
+      "invalidCredentials": "Nieprawidłowy adres e-mail lub hasło.",
+      "emailNotConfirmed": "Adres e-mail nie został jeszcze potwierdzony. Możesz wysłać wiadomość ponownie.",
+      "weakPassword": "Hasło jest zbyt słabe.",
+      "samePassword": "Nowe hasło musi różnić się od obecnego.",
+      "rateLimited": "Osiągnięto limit wysyłanych wiadomości. Spróbuj ponownie za jakiś czas.",
+      "linkExpired": "Link wygasł lub został już użyty. Możesz poprosić o nowy.",
+      "signupDisabled": "Rejestracja jest w tej chwili niedostępna.",
+      "network": "Brak połączenia z serwerem. Spróbuj ponownie.",
+      "unavailable": "Serwer jest obecnie niedostępny.",
+      "unknown": "Wystąpił nieoczekiwany błąd. Spróbuj ponownie."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "loadFailed": "Nie udało się wczytać profilu."
   }
 }

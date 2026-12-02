@@ -24,9 +24,14 @@ test('getClient: crea el cliente con PKCE y la clave pública del entorno, una s
 test('getClient: falla con motivo claro si falta la librería o la configuración', () => {
   const noLibrary = { location: { hostname: 'localhost' } };
   assert.throws(() => getClient(noLibrary), (error) => error instanceof SupabaseUnavailableError && error.reason === 'library-not-loaded');
-  const prod = fakeScope('francisco-castillo.github.io');
-  assert.throws(() => getClient(prod), (error) => error instanceof SupabaseUnavailableError && error.reason === 'not-configured');
-  assert.equal(prod.calls.length, 0);
+  const unknownProject = { supabase: { createClient() { throw new Error('no debe llamarse'); } }, location: { hostname: 'localhost' } };
+  const original = { ...environments.dev };
+  environments.dev.supabaseUrl = null;
+  try {
+    assert.throws(() => getClient(unknownProject), (error) => error instanceof SupabaseUnavailableError && error.reason === 'not-configured');
+  } finally {
+    Object.assign(environments.dev, original);
+  }
 });
 
 function fakeQueryClient(result) {

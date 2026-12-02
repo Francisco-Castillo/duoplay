@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="assets/css/tokens.css">
   <link rel="stylesheet" href="assets/css/base.css">
   <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/forms.css">
   <link rel="stylesheet" href="assets/css/views/home.css">
   <!-- supabase-js 2.120.0 (build UMD) fijado con SRI. Si falla, la app sigue funcionando y lo avisa. -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
@@ -47,6 +48,14 @@
       <a class="bottom-nav__link" href="#/about" data-route="/about">
         <span data-icon="info"></span>
         <span data-i18n="nav.about"></span>
+      </a>
+      <a class="bottom-nav__link" href="#/login" data-route="/login" data-audience="guest">
+        <span data-icon="login"></span>
+        <span data-i18n="nav.login"></span>
+      </a>
+      <a class="bottom-nav__link" href="#/profile" data-route="/profile" data-audience="private" hidden>
+        <span data-icon="user"></span>
+        <span data-i18n="nav.profile"></span>
       </a>
     </nav>
   </div>

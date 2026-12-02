@@ -12,8 +12,8 @@ test('parseHash: rutas, query y barras finales', () => {
 });
 
 test('matchRoute: coincide solo con rutas registradas', () => {
-  const routes = { '/': 'home', '/about': 'about' };
-  assert.equal(matchRoute(routes, '/about').load, 'about');
+  const routes = { '/': { access: 'public', load: 'home' }, '/about': { access: 'private', load: 'about' } };
+  assert.deepEqual(matchRoute(routes, '/about'), { path: '/about', access: 'private', load: 'about' });
   assert.equal(matchRoute(routes, '/nope'), null);
   assert.equal(matchRoute(routes, '/constructor'), null);
   assert.equal(matchRoute(routes, '/toString'), null);
@@ -34,7 +34,7 @@ function fakeWindow(initialHash) {
 test('createRouter: resuelve la ruta inicial (recarga en #/about) y los cambios', () => {
   const win = fakeWindow('#/about');
   const seen = [];
-  const router = createRouter({ routes: { '/': 1, '/about': 2 }, onChange: (state) => seen.push(state), win });
+  const router = createRouter({ routes: { '/': { load: 1 }, '/about': { load: 2 } }, onChange: (state) => seen.push(state), win });
   router.start();
   assert.equal(seen.at(-1).path, '/about');
   assert.equal(seen.at(-1).route.load, 2);
@@ -48,7 +48,7 @@ test('createRouter: resuelve la ruta inicial (recarga en #/about) y los cambios'
 test('createRouter: sin hash redirige a #/ sin duplicar historial', () => {
   const win = fakeWindow('');
   const seen = [];
-  createRouter({ routes: { '/': 1 }, onChange: (state) => seen.push(state), win }).start();
+  createRouter({ routes: { '/': { load: 1 } }, onChange: (state) => seen.push(state), win }).start();
   assert.equal(win.location.hash, '#/');
   assert.equal(seen.length, 0);
   win.fire();

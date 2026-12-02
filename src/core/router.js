@@ -9,8 +9,9 @@ export function parseHash(hash) {
   return { path, query: new URLSearchParams(queryPart) };
 }
 
+// Cada ruta registrada es { access, load }; matchRoute devuelve { path, access, load } o null.
 export function matchRoute(routes, path) {
-  return Object.hasOwn(routes, path) ? { path, load: routes[path] } : null;
+  return Object.hasOwn(routes, path) ? { path, ...routes[path] } : null;
 }
 
 export function createRouter({ routes, onChange, win = globalThis }) {

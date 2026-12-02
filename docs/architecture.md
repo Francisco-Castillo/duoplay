@@ -1,4 +1,4 @@
-# Arquitectura (estado: etapa 1)
+# Arquitectura (estado: etapa 2, incrementos 1 a 3)
 
 SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual por GitHub Pages. Sin dependencias de runtime salvo supabase-js por CDN. `package.json` no tiene dependencias: solo habilita ES modules y `npm test` (runner nativo de Node).
 
@@ -11,8 +11,14 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `config/environments.js` | URL y clave publishable (públicas) por entorno. `localhost` → `dev` (proyecto `duoplay-dev`); cualquier otro host → `prod`, todavía sin configurar |
 | `src/main.js` | Arranque: i18n, store, shell y router. Renderiza la vista actual y gestiona el foco |
 | `src/core/router.js` | Router por hash. `parseHash` y `matchRoute` son puras; `createRouter` escucha `hashchange` |
+| `src/core/access.js` | Reglas de acceso por ruta (`public`, `guest`, `private`), función pura |
+| `src/core/session.js` | Estado de sesión (`status`, `userId`, `email`, `recovery`, `available`); sin tokens. Se suscribe antes de pedir la sesión |
+| `src/core/auth-redirect.js` | Interpreta y limpia la URL de retorno de los correos (`?code`, `error_code`) |
 | `src/core/store.js` | Estado plano con `get`, `set` parcial y `subscribe` (solo notifica si hubo cambios) |
 | `src/core/supabase-client.js` | Único lugar que crea el cliente de Supabase (PKCE, sesión persistente). `getSupabaseStatus` informa librería y entorno. Si falta alguno, `getClient` lanza `SupabaseUnavailableError` |
+| `src/data/auth.repo.js` | Único uso de `client.auth`: registro, login, logout, reenvío, recuperación; lanza `AuthError` con el código de Supabase |
+| `src/data/profiles.repo.js` | Lee y actualiza solo el propio perfil, enviando únicamente las 7 columnas editables (una prueba las compara con la migración) |
+| `src/services/` | `validation.js` (reglas de formulario, reflejo del servidor) y `auth-errors.js` (códigos de error a claves i18n) |
 | `src/data/catalogs.repo.js` | Primer repositorio: lee `languages` y `countries` (lectura pública por RLS) y `verifyConnection` |
 | `src/i18n/i18n.js` | `translate` y `resolveInitialLocale` puras; `createI18n` añade carga por `fetch`, persistencia y `applyTranslations` |
 | `src/i18n/format.js` | Números, fechas, horas y plurales con `Intl`, por locale y zona horaria |
@@ -55,9 +61,9 @@ Limitaciones: `frame-ancestors` y `report-uri` no funcionan en un `<meta>`, así
 ## Despliegue y entornos
 
 - GitHub Pages, rama `main`, raíz. URL: `https://francisco-castillo.github.io/duoplay/`.
-- El sitio publicado usa `prod`, que aún no tiene proyecto de Supabase: allí la app funciona sin conexión de datos y "Acerca de" lo indica. La conexión real se prueba en local (`dev`). Al crear el proyecto de producción hay que completar `prod` en `config/environments.js` y agregar su dominio a `connect-src`.
+- El sitio publicado usa `prod`, que **temporalmente apunta al proyecto de desarrollo** (sin datos reales aún; ver comentario en `config/environments.js`). Al crear el proyecto de producción hay que completar `prod` y agregar su dominio a `connect-src`.
 - Servidor local: `python3 -m http.server 8000` (los ES modules no funcionan desde `file://`).
 
 ## Pruebas
 
-`npm test` ejecuta `node --test` sobre `tests/`: i18n (interpolación, fallback, plurales en polaco, persistencia), paridad de claves es/pl, router, store, entornos, cliente de Supabase (con doble de prueba), repositorio de catálogos y dos pruebas de seguridad: la configuración solo contiene claves públicas y la CSP solo permite los proyectos configurados. La seguridad de la base de datos se prueba con `supabase/tests/` (ver `supabase/README.md`). Las pruebas visuales y de integración en navegador son manuales.
+`npm test` ejecuta `node --test` sobre `tests/`: i18n (interpolación, fallback, plurales en polaco, persistencia), paridad de claves es/pl, router, store, entornos, cliente de Supabase (con doble de prueba), repositorio de catálogos, sesión, acceso, repositorios de auth y perfiles, validaciones, mapeo de errores, guardia de claves i18n y dos pruebas de seguridad: la configuración solo contiene claves públicas y la CSP solo permite los proyectos configurados. La seguridad de la base de datos se prueba con `supabase/tests/` (ver `supabase/README.md`). Las pruebas visuales y de integración en navegador son manuales.
