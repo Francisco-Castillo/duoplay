@@ -65,7 +65,7 @@ result() { grep -E '^(RES:|ERROR)' "$1" | sed 's/^RES://' | tr '\n' ' ' | sed 's
 echo "Preparando base de datos local $DB ..."
 "${PSQL[@]}" -d postgres -c "create database $DB" || exit 1
 "${PSQL[@]}" -d "$DB" -f "$HERE/supabase_stub.sql" >/dev/null 2>&1   # los roles pueden existir ya en el clúster
-for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
+for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql "$ROOT"/seed/0003_question_bank.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
 KEY=1000
 
 # ------------------------------------------------------------------------------------------------
@@ -253,7 +253,62 @@ done
 check "la pareja siempre queda archivada; completar tiene éxito o recibe no_active_couple, sin otros errores" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[11] Invariantes globales al terminar"
+echo; echo "[11] Las dos personas inician una partida a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "(public.start_game_session('couple-questions', 'async')).id::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "(public.start_game_session('couple-questions', 'async')).id::text" $KEY 0.3 "$TMP/b"
+  wait
+  sessions="$(sql "select count(*) from public.game_sessions g join public.couples c on c.id = g.couple_id where c.created_by = '$a'")"
+  questions="$(sql "select count(*) from public.session_questions q join public.couples c on c.id = q.couple_id where c.created_by = '$a'")"
+  refused="$(cat "$TMP/a" "$TMP/b" | grep -c 'session_in_progress')"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'session_in_progress')"
+  [ "$sessions|$questions|$refused|$other" == "1|5|1|0" ] && good=$((good + 1)) || echo "    repetición $i: partidas=$sessions preguntas=$questions rechazos=$refused otros_errores=$other"
+done
+check "siempre una sola partida con 5 preguntas; la otra sesión recibe session_in_progress" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[12] Las dos personas envían la última respuesta a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('couple-questions', 'async')).id::text")"
+  for pos in 1 2 3 4; do
+    call_once "$a" "public.submit_answer('$sid', $pos::smallint, 'a$pos')::text" >/dev/null
+    call_once "$b" "public.submit_answer('$sid', $pos::smallint, 'b$pos')::text" >/dev/null
+  done
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.submit_answer('$sid', 5::smallint, 'a5')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.submit_answer('$sid', 5::smallint, 'b5')::text" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  xp="$(sql "select string_agg(xp_awarded::text, ',') from public.game_participants where session_id = '$sid'")"
+  answers="$(sql "select count(*) from public.question_answers where session_id = '$sid'")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  [ "$state|$xp|$answers|$errs" == "completed|20,20|10|0" ] && good=$((good + 1)) || echo "    repetición $i: estado=$state xp=$xp respuestas=$answers errores=$errs"
+done
+check "siempre se completa una sola vez, 20 XP por persona, 10 respuestas y sin errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[13] Responder frente a abandonar la partida a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('couple-questions', 'async')).id::text")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.submit_answer('$sid', 1::smallint, 'a1')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "(public.abandon_game_session('$sid')).status" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'session_not_open')"
+  { [ "$state" == "abandoned" ] && [ "$other" == "0" ]; } && good=$((good + 1)) || echo "    repetición $i: estado=$state errores_inesperados=$other"
+done
+check "la partida siempre queda abandonada; responder tiene éxito o recibe session_not_open" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[14] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"
