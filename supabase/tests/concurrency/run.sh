@@ -1,0 +1,204 @@
+#!/usr/bin/env bash
+# Pruebas de CONCURRENCIA de las funciones de parejas, con sesiones reales y simultáneas.
+#
+# SOLO PARA UN POSTGRESQL LOCAL DESCARTABLE (no se ejecuta en Supabase): crea su propia base de datos,
+# aplica un stub mínimo de Supabase (roles y auth.uid()) y las migraciones, y la elimina al terminar.
+#
+# Uso:  PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres ./run.sh
+# Requiere psql y un usuario con permiso para crear bases de datos.
+#
+# Cada escenario lanza varias sesiones que esperan en una barrera (bloqueo consultivo) y arrancan a la vez,
+# de modo que compiten de verdad por las mismas filas. Se comprueba el estado final y que ninguna
+# transacción falle de forma inesperada (p. ej. por el trigger diferido de consistencia).
+set -u
+HERE="$(cd "$(dirname "$0")" && pwd)"
+ROOT="$HERE/../.."
+DB="dp_concurrency_$$"
+export PGOPTIONS='-c lc_messages=C'
+PSQL=(psql -X -q -At -v ON_ERROR_STOP=1)
+TMP="$(mktemp -d)"
+FAILS=0
+
+cleanup() { "${PSQL[@]}" -d postgres -c "drop database if exists $DB" >/dev/null 2>&1; rm -rf "$TMP"; }
+trap cleanup EXIT
+
+sql() { "${PSQL[@]}" -d "$DB" -c "$1"; }
+check() { # nombre, esperado, obtenido
+  if [ "$2" == "$3" ]; then echo "  ok  $1"; else echo "  FALLÓ  $1 | esperado: $2 | obtenido: $3"; FAILS=$((FAILS + 1)); fi
+}
+uuid() { cat /proc/sys/kernel/random/uuid; }
+new_user() { # devuelve el id de un usuario con perfil completo
+  local id; id="$(uuid)"
+  sql "insert into auth.users (id, aud, role, email, raw_user_meta_data) values ('$id', 'authenticated', 'authenticated', '$id@example.invalid', '{\"display_name\":\"u\"}');
+       update public.profiles set country_code = 'AR', native_language = 'es' where id = '$id'" >/dev/null
+  echo "$id"
+}
+# Una llamada como una persona, en su propia transacción y sesión. Devuelve el resultado de la llamada.
+call_once() { # uid, expresión SQL
+  "${PSQL[@]}" -d "$DB" <<SQL 2>&1 | grep -E '^(RES:|ERROR)' | sed 's/^RES://'
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '$1', true) \\g /dev/null
+select 'RES:' || ($2);
+commit;
+SQL
+}
+# Lanza una llamada que espera en la barrera K y mantiene la transacción abierta HOLD segundos tras la llamada.
+call_after_barrier() { # uid, expresión, clave de barrera, hold, archivo de salida
+  "${PSQL[@]}" -d "$DB" > "$5" 2>&1 <<SQL &
+begin;
+select pg_advisory_lock_shared($3) \\g /dev/null
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '$1', true) \\g /dev/null
+select 'RES:' || ($2);
+select pg_sleep($4) \\g /dev/null
+commit;
+SQL
+}
+barrier() { # clave: la mantiene cerrada 1 s y la abre
+  "${PSQL[@]}" -d "$DB" -c "select pg_advisory_lock($1); select pg_sleep(1); select pg_advisory_unlock($1)" >/dev/null 2>&1 &
+  BARRIER_PID=$!
+  sleep 0.4
+}
+result() { grep -E '^(RES:|ERROR)' "$1" | sed 's/^RES://' | tr '\n' ' ' | sed 's/ $//'; }
+
+echo "Preparando base de datos local $DB ..."
+"${PSQL[@]}" -d postgres -c "create database $DB" || exit 1
+"${PSQL[@]}" -d "$DB" -f "$HERE/supabase_stub.sql" >/dev/null 2>&1   # los roles pueden existir ya en el clúster
+for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
+KEY=1000
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[1] Dos personas usan el MISMO código a la vez (15 repeticiones, con y sin transacción larga)"
+wins_ok=0
+for i in $(seq 1 15); do
+  creator="$(new_user)"; j1="$(new_user)"; j2="$(new_user)"
+  call_once "$creator" "(select invite_code from public.create_couple('national', 'UTC'))" >/dev/null
+  code="$(sql "select invite_code from public.couples where created_by = '$creator'")"
+  KEY=$((KEY + 1)); hold=$([ $((i % 2)) -eq 0 ] && echo 0.4 || echo 0)
+  barrier $KEY
+  call_after_barrier "$j1" "public.join_couple('$code')::text" $KEY $hold "$TMP/a"
+  call_after_barrier "$j2" "public.join_couple('$code')::text" $KEY $hold "$TMP/b"
+  wait
+  oks="$(cat "$TMP/a" "$TMP/b" | grep -c '"ok": true')"
+  invalids="$(cat "$TMP/a" "$TMP/b" | grep -c '"reason": "invalid_code"')"
+  members="$(sql "select count(*) from public.couple_members m join public.couples c on c.id = m.couple_id where c.created_by = '$creator'")"
+  state="$(sql "select (activated_at is not null)::text || (invite_code is null)::text from public.couples where created_by = '$creator'")"
+  [ "$oks|$invalids|$members|$state" == "1|1|2|truetrue" ] && wins_ok=$((wins_ok + 1)) || echo "    repetición $i: ok=$oks invalid=$invalids miembros=$members estado=$state"
+done
+check "en las 15 repeticiones entró exactamente una persona y la otra recibió invalid_code" 15 "$wins_ok"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[2] La misma persona crea dos parejas a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  u="$(new_user)"; KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$u" "(select id::text from public.create_couple('national', 'UTC'))" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$u" "(select id::text from public.create_couple('international', 'UTC'))" $KEY 0.3 "$TMP/b"
+  wait
+  couples="$(sql "select count(*) from public.couples where created_by = '$u'")"
+  current="$(sql "select count(*) from public.couple_members where user_id = '$u' and left_at is null")"
+  already="$(cat "$TMP/a" "$TMP/b" | grep -c 'already_in_couple')"
+  [ "$couples|$current|$already" == "1|1|1" ] && good=$((good + 1)) || echo "    repetición $i: parejas=$couples vigentes=$current already=$already"
+done
+check "siempre una sola pareja creada y la otra sesión recibió already_in_couple" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[3] La misma persona se une a dos parejas distintas a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  c1="$(new_user)"; c2="$(new_user)"; u="$(new_user)"
+  call_once "$c1" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  call_once "$c2" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  code1="$(sql "select invite_code from public.couples where created_by = '$c1'")"
+  code2="$(sql "select invite_code from public.couples where created_by = '$c2'")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$u" "public.join_couple('$code1')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$u" "public.join_couple('$code2')::text" $KEY 0.3 "$TMP/b"
+  wait
+  oks="$(cat "$TMP/a" "$TMP/b" | grep -c '"ok": true')"
+  current="$(sql "select count(*) from public.couple_members where user_id = '$u' and left_at is null")"
+  pending="$(sql "select count(*) from public.couples where created_by in ('$c1', '$c2') and activated_at is null and invite_code is not null")"
+  [ "$oks|$current|$pending" == "1|1|1" ] && good=$((good + 1)) || echo "    repetición $i: ok=$oks vigentes=$current pendientes=$pending"
+done
+check "siempre entra en una sola; la otra pareja queda pendiente con su código intacto" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[4] Fuerza bruta en paralelo: 20 intentos fallidos simultáneos de la misma persona"
+u="$(new_user)"; KEY=$((KEY + 1)); barrier $KEY
+for i in $(seq 1 20); do call_after_barrier "$u" "public.join_couple('ZZZZZZZ$((i % 8 + 2))')::text" $KEY 0 "$TMP/f$i"; done
+wait
+invalid="$(cat "$TMP"/f* | grep -c '"reason": "invalid_code"')"
+limited="$(cat "$TMP"/f* | grep -c '"reason": "rate_limited"')"
+logged="$(sql "select count(*) from public.join_attempts where user_id = '$u'")"
+check "solo 5 intentos pasan la barrera de verdad (invalid_code), 15 quedan limitados y se registran 5" "5|15|5" "$invalid|$limited|$logged"
+rm -f "$TMP"/f*
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[5] Cancelar (creador) frente a unirse (otra persona) sobre la misma pareja pendiente (16 repeticiones)"
+consistent=0; joined_first=0; cancelled_first=0
+for i in $(seq 1 16); do
+  creator="$(new_user)"; joiner="$(new_user)"
+  call_once "$creator" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  code="$(sql "select invite_code from public.couples where created_by = '$creator'")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$joiner" "public.join_couple('$code')::text" $KEY 0.$((i % 4)) "$TMP/a"
+  call_after_barrier "$creator" "public.leave_couple()" $KEY 0 "$TMP/b"
+  wait
+  ra="$(result "$TMP/a")"; rb="$(result "$TMP/b")"
+  if echo "$ra" | grep -q '"ok": true'; then
+    st="$(sql "select (ended_at is not null)::text || (select count(*) from public.couple_members m where m.couple_id = c.id and m.left_at is not null) from public.couples c where created_by = '$creator'")"
+    [ "$rb" == "archived" ] && [ "$st" == "true2" ] && { consistent=$((consistent + 1)); joined_first=$((joined_first + 1)); } || echo "    repetición $i: unión ok, leave=$rb estado=$st"
+  else
+    n="$(sql "select count(*) from public.couples where created_by = '$creator'")"
+    echo "$ra" | grep -q invalid_code && [ "$rb" == "cancelled" ] && [ "$n" == "0" ] && { consistent=$((consistent + 1)); cancelled_first=$((cancelled_first + 1)); } || echo "    repetición $i: unión=$ra leave=$rb parejas=$n"
+  fi
+done
+check "estado final siempre coherente (o se unió y se archivó, o se canceló y la unión falló)" 16 "$consistent"
+echo "      (orden observado: unión primero $joined_first veces, cancelación primero $cancelled_first veces)"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[6] Las dos personas archivan a la vez una pareja activa (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  a="$(new_user)"; b="$(new_user)"
+  call_once "$a" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  code="$(sql "select invite_code from public.couples where created_by = '$a'")"
+  call_once "$b" "public.join_couple('$code')::text" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.leave_couple()" $KEY 0.2 "$TMP/a"
+  call_after_barrier "$b" "public.leave_couple()" $KEY 0.2 "$TMP/b"
+  wait
+  arch="$(cat "$TMP/a" "$TMP/b" | grep -c '^RES:archived')"; none="$(cat "$TMP/a" "$TMP/b" | grep -c 'no_couple')"
+  st="$(sql "select (ended_at is not null)::text || (select count(*) from public.couple_members m where m.couple_id = c.id and m.left_at = c.ended_at) from public.couples c where created_by = '$a'")"
+  [ "$arch|$none|$st" == "1|1|true2" ] && good=$((good + 1)) || echo "    repetición $i: archived=$arch no_couple=$none estado=$st"
+done
+check "una archiva, la otra recibe no_couple, y la pareja queda archivada una sola vez" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[7] Las dos personas cambian la zona horaria a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  a="$(new_user)"; b="$(new_user)"
+  call_once "$a" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  code="$(sql "select invite_code from public.couples where created_by = '$a'")"
+  call_once "$b" "public.join_couple('$code')::text" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "(select timezone from public.update_couple_timezone('Europe/Warsaw'))" $KEY 0.2 "$TMP/a"
+  call_after_barrier "$b" "(select timezone from public.update_couple_timezone('Asia/Tokyo'))" $KEY 0.2 "$TMP/b"
+  wait
+  tz="$(sql "select timezone from public.couples where created_by = '$a'")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  { [ "$tz" == "Europe/Warsaw" ] || [ "$tz" == "Asia/Tokyo" ]; } && [ "$errs" == "0" ] && good=$((good + 1)) || echo "    repetición $i: tz=$tz errores=$errs"
+done
+check "ambas operaciones terminan sin error y gana una de las dos zonas" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[8] Invariantes globales al terminar"
+check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
+check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
+check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"
+check "ninguna pareja activada conserva código" 0 "$(sql "select count(*) from public.couples where activated_at is not null and invite_code is not null")"
+
+echo
+if [ "$FAILS" -eq 0 ]; then echo "RESULTADO OK: todas las pruebas de concurrencia pasaron."; else echo "FALLARON $FAILS comprobaciones."; exit 1; fi

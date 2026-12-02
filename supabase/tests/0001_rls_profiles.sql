@@ -1,5 +1,6 @@
 -- Pruebas de seguridad de la etapa 1: catálogos y perfiles.
--- Requiere migraciones 0001 y 0002 y el seed 0001 ya ejecutados.
+-- Requiere migraciones 0001 y 0002 y el seed 0001 ya ejecutados. Sigue siendo válida tras 0003: sus
+-- inventarios se limitan a las tablas de esta etapa (el inventario completo está en 0003_couples_schema_rls.sql).
 --
 -- CÓMO EJECUTAR: pegar el archivo COMPLETO en el SQL Editor (rol postgres) y ejecutarlo una vez.
 -- Es una única sentencia DO que simula roles con SET LOCAL ROLE y claims de JWT.
@@ -234,7 +235,8 @@ begin
     (select coalesce(string_agg(format('%s:%s', c.relname, p), ',' order by c.relname, p), 'ninguno')
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
        cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
-      where n.nspname = 'public' and c.relkind in ('r', 'p') and has_table_privilege('authenticated', c.oid, p)),
+      where n.nspname = 'public' and c.relname in ('countries', 'languages', 'profiles')
+        and c.relkind in ('r', 'p') and has_table_privilege('authenticated', c.oid, p)),
     '^countries:SELECT,languages:SELECT,profiles:SELECT$') || E'\n';
   v_report := v_report || pg_temp.expect('authenticated: columnas de profiles que puede actualizar (exactamente las editables)',
     (select coalesce(string_agg(attname, ',' order by attname), 'ninguna') from pg_attribute
@@ -247,7 +249,8 @@ begin
         and has_column_privilege('authenticated', attrelid, attnum, 'INSERT')), '^ninguna$') || E'\n';
   v_report := v_report || pg_temp.expect('políticas existentes = exactamente las esperadas',
     (select string_agg(format('%s.%s:%s', tablename, policyname, cmd), ',' order by tablename, policyname)
-       from pg_policies where schemaname = 'public'),
+       from pg_policies where schemaname = 'public'
+        and tablename in ('countries', 'languages', 'profiles') and policyname <> 'profiles_select_partner'),
     '^countries\.countries_read:SELECT,languages\.languages_read:SELECT,profiles\.profiles_select_own:SELECT,profiles\.profiles_update_own:UPDATE$') || E'\n';
   v_report := v_report || pg_temp.expect('authenticated no puede ejecutar funciones del esquema private',
     (select coalesce(string_agg(p.proname, ',' order by p.proname), 'ninguna')

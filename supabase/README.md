@@ -7,7 +7,11 @@ Sin CLI: los archivos se versionan aquí y se ejecutan **completos** en el SQL E
 | 1 | `migrations/0001_catalogs_and_profiles.sql` | Tablas, validaciones y triggers | No (una sola vez) |
 | 2 | `migrations/0002_grants_and_rls.sql` | Privilegios y políticas RLS | No (una sola vez) |
 | 3 | `seed/0001_catalogs.sql` | Idiomas y países iniciales | Sí (idempotente) |
-| 4 | `tests/0001_rls_profiles.sql` | Pruebas de seguridad | Sí |
+| 4 | `tests/0001_rls_profiles.sql` | Pruebas de seguridad (etapa 1) | Sí |
+| 5 | `migrations/0003_couples_schema_and_rls.sql` | Parejas: tablas, integridad, RLS; prepara la eliminación de cuentas | No (una sola vez) |
+| 6 | `tests/0003_couples_schema_rls.sql` | Pruebas de parejas y aislamiento (etapa 3) | Sí |
+| 7 | `migrations/0004_couple_functions.sql` | Funciones de parejas: create_couple, join_couple, regenerate_invite, update_couple_timezone, leave_couple | No (una sola vez) |
+| 8 | `tests/0004_couples_functions.sql` | Pruebas de las funciones | Sí |
 
 Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en una migración nueva.
 
@@ -21,3 +25,12 @@ Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en
 - Supabase otorga privilegios amplios a `anon` y `authenticated` sobre las tablas nuevas: se revocan y se concede solo lo necesario.
 - Funciones internas en el esquema `private`; las `SECURITY DEFINER` fijan `search_path = ''`, no reciben `user_id` y retiran `EXECUTE` a `public`.
 - Ningún secreto en estos archivos.
+
+## Pruebas de concurrencia (solo local)
+
+`tests/concurrency/run.sh` lanza sesiones simultáneas reales contra un **PostgreSQL local descartable** (no se ejecuta en
+Supabase): crea su propia base con un stub mínimo de Supabase, aplica las migraciones y la elimina al terminar.
+Cubre las carreras que un script SQL único no puede reproducir (mismo código usado a la vez, doble creación,
+fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo).
+
+    PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres supabase/tests/concurrency/run.sh
