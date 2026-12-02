@@ -543,11 +543,45 @@ done
 check "se completa una sola vez, 20 XP por persona, 5 acertijos y solo errores esperados" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[26] Invariantes globales al terminar"
+echo; echo "[26] Eliminar la cuenta dos veces a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.delete_my_account()::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$a" "public.delete_my_account()::text" $KEY 0.3 "$TMP/b"
+  wait
+  ok="$(cat "$TMP/a" "$TMP/b" | grep -c '"couple": "archived"')"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'not_authenticated')"
+  tomb="$(sql "select (deleted_at is not null and display_name = '—')::text || ':' || (select count(*) from auth.users where id = '$a') from public.profiles where id = '$a'")"
+  [ "$ok|$other|$tomb" == "1|0|true:0" ] && good=$((good + 1)) || echo "    repetición $i: eliminaciones=$ok errores_inesperados=$other lápida=$tomb"
+done
+check "se elimina una sola vez (archiva la pareja) y la segunda llamada recibe solo not_authenticated" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[27] Eliminar la cuenta frente a una acción de la pareja a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('culture-quiz', 'async')).id::text")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.delete_my_account()::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.submit_answer('$sid', 1::smallint, '1')::text" $KEY 0.3 "$TMP/b"
+  wait
+  archived="$(sql "select (ended_at is not null)::text || ':' || (select count(*) from public.couple_members m where m.couple_id = c.id and m.left_at is null) from public.couples c where c.id = (select couple_id from public.game_sessions where id = '$sid')")"
+  answers="$(sql "select count(*) from public.question_answers where session_id = '$sid' and user_id = '$b'")"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'no_active_couple')"
+  { [ "$archived" == "true:0" ] && [ "$other" == "0" ] && { [ "$answers" == "0" ] || [ "$answers" == "1" ]; }; } && good=$((good + 1)) || echo "    repetición $i: pareja=$archived respuestas_de_B=$answers errores_inesperados=$other"
+done
+check "la pareja siempre queda archivada; la acción de la otra persona tiene éxito o recibe solo no_active_couple" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[28] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"
 check "ninguna pareja activada conserva código" 0 "$(sql "select count(*) from public.couples where activated_at is not null and invite_code is not null")"
+check "ninguna cuenta eliminada conserva pareja vigente, datos personales ni usuario de Auth" 0 "$(sql "select count(*) from public.profiles p where p.deleted_at is not null and (exists (select 1 from public.couple_members m where m.user_id = p.id and m.left_at is null) or p.display_name <> '—' or p.country_code is not null or p.avatar_key is not null or exists (select 1 from auth.users u where u.id = p.id))")"
 check "toda partida completada de escape room tiene todos sus acertijos terminados y XP para las dos personas" 0 "$(sql "select count(*) from public.game_sessions s join public.escape_sessions e on e.session_id = s.id where s.status = 'completed' and ((select count(*) from public.escape_progress p where p.session_id = s.id) <> (select count(*) from public.escape_puzzles z where z.room_id = e.room_id) or (select count(*) from public.game_participants g where g.session_id = s.id and g.xp_awarded = 20) <> 2)")"
 
 echo

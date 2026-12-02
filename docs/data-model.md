@@ -128,3 +128,16 @@ Juego cooperativo `escape-room`. Modo asíncrono desde 0010; modo simultáneo de
 - **Tiempo objetivo suave:** `time_limit_seconds` es una meta para toda la sala (300 a 3600 s; en los juegos de preguntas sigue siendo por pregunta, 15 a 600 s) y `round_deadline` guarda la meta (`goal_at` en el estado). Vencerla no cierra la sala ni quita XP: solo lo muestra la pantalla. Sin tiempo, `goal_at` es nulo.
 - **Sin rondas:** `mark_ready` responde `session_not_open` para una sala de escape ya empezada; la ronda no avanza (el guarda lo impide).
 - **Jugar y completar:** idéntico al modo asíncrono (mismo bloqueo perfil → pareja → partida); 20 XP por persona al terminar.
+
+## Eliminación de cuenta (etapa 8, incremento 1, migración 0012)
+
+`delete_my_account()` (sin argumentos; la identidad sale de `auth.uid()`; irreversible) aplica el diseño de "lápida anonimizada" previsto en 0003:
+
+- **Pareja:** pendiente → se cancela (se borra); activa → se archiva, como `leave_couple`. La otra persona queda libre y conserva el historial.
+- **Perfil:** queda como lápida de solo lectura: `display_name = '—'` (la interfaz mostrará "cuenta eliminada" por i18n), sin avatar, país ni idiomas, zona UTC y `deleted_at`. Las FK hacia `profiles` (`couple_members`, `couples.created_by/ended_by`, `game_sessions.created_by`, `achievement_unlocks`, `join_attempts` y las de participantes y respuestas) se siguen cumpliendo, así que nada se rompe.
+- **Se borran:** los `join_attempts` de la persona y su usuario de `auth.users` (el correo queda libre y las sesiones caen).
+- **Contenido compartido conservado:** respuestas, notas, intentos de escape room y logros quedan atribuidos a la lápida. Es parte del historial inmutable de la pareja y, sin nombre ni cuenta, no identifica a nadie. Borrar ese texto libre exigiría una excepción en los guardas de inmutabilidad y se descartó.
+- **Un token vigente no sirve:** hasta que expire (hasta una hora), toda función pública responde `not_authenticated` a un perfil eliminado, `is_couple_member` (las políticas de lectura) lo ignora, `get_culture_results` y `get_escape_state` también lo rechazan, y un guarda impide modificar una lápida (ni el rol `postgres` puede revivirla). La prueba 0012 comprueba que la lista de funciones públicas esté cubierta: una función nueva obliga a revisarla.
+- **Archivar no muestra nombres:** tras archivar, nadie ve el perfil del otro (`is_current_partner`), así que ninguna pantalla muestra hoy la lápida. Una futura pantalla de historial mostrará "cuenta eliminada" por i18n.
+- **Qué no incluye:** exportar los datos antes de borrar (portabilidad).
+

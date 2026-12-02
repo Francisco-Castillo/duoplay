@@ -31,6 +31,8 @@ Sin CLI: los archivos se versionan aquí y se ejecutan **completos** en el SQL E
 | 25 | `tests/0010_escape_room.sql` | Pruebas de escape room: contenido protegido, qué ve cada persona, intentos, ayuda, notas, completar, guardas, archivada | Sí |
 | 26 | `migrations/0011_escape_room_simultaneous.sql` | Escape room simultáneo: sala de espera, "listo" y tiempo objetivo suave; reemplaza `start_game_session`, `mark_ready` y `get_escape_state`; amplía el tope de `time_limit_seconds` a 3600 s | No (una sola vez) |
 | 27 | `tests/0011_escape_room_simultaneous.sql` | Pruebas del escape room simultáneo: rangos de tiempo, sala de espera sin acertijos, inicio, meta vencida sin consecuencias, cancelar, guardas | Sí |
+| 28 | `migrations/0012_delete_my_account.sql` | `delete_my_account()` (lápida anonimizada: archiva o cancela la pareja, anonimiza el perfil y borra el usuario de Auth); guarda de perfiles eliminados; las políticas y las funciones de lectura de historial rechazan a una cuenta eliminada | No (una sola vez) |
+| 29 | `tests/0012_delete_my_account.sql` | Pruebas de eliminación: con pareja activa, pendiente y sin pareja, historial intacto, token vigente inútil, lápida de solo lectura. **Borra usuarios de `auth.users` dentro de la transacción (se revierte)**: confirma que el permiso existe en tu proyecto | Sí |
 
 Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en una migración nueva.
 
@@ -50,6 +52,6 @@ Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en
 `tests/concurrency/run.sh` lanza sesiones simultáneas reales contra un **PostgreSQL local descartable** (no se ejecuta en
 Supabase): crea su propia base con un stub mínimo de Supabase, aplica las migraciones y la elimina al terminar.
 Cubre las carreras que un script SQL único no puede reproducir (mismo código usado a la vez, doble creación,
-fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en escape room, resolver el mismo acertijo y el último acertijo a la vez, y en modo simultáneo, "listo" a la vez, unirse frente a cancelar y el último acertijo; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez; en logros: pedir los logros a la vez).
+fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en escape room, resolver el mismo acertijo y el último acertijo a la vez, y en modo simultáneo, "listo" a la vez, unirse frente a cancelar y el último acertijo; eliminar la cuenta dos veces a la vez y frente a una acción de la pareja; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez; en logros: pedir los logros a la vez).
 
     PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres supabase/tests/concurrency/run.sh

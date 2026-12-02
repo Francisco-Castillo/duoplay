@@ -106,7 +106,7 @@ begin
   v_report := v_report || pg_temp.expect('profiles ya no referencia auth.users (sin ON DELETE CASCADE)',
     (select count(*)::text from pg_constraint where conrelid = 'public.profiles'::regclass and contype = 'f' and confrelid = 'auth.users'::regclass), '^0$') || E'\n';
   v_report := v_report || pg_temp.expect('profiles tiene deleted_at, nulo por defecto',
-    (select count(*)::text from public.profiles where deleted_at is not null), '^0$') || E'\n';
+    (select count(*)::text from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'deleted_at' and is_nullable = 'YES' and column_default is null), '^1$') || E'\n';
   -- Regla de control: delete_my_account() (incremento posterior) debe tratar cada una de estas columnas.
   -- Si una migración futura agrega otra FK hacia profiles(id), esta prueba falla hasta que se la trate.
   v_report := v_report || pg_temp.expect('FKs hacia profiles(id) = exactamente las conocidas (regla de control de delete_my_account)',
