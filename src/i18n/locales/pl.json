@@ -1,5 +1,8 @@
 {
-  "_meta": { "locale": "pl", "review_status": "pending-native-review" },
+  "_meta": {
+    "locale": "pl",
+    "review_status": "pending-native-review"
+  },
   "app": {
     "name": "DuoPlay",
     "tagline": "Dwoje ludzi. Jeden świat, którym można się dzielić"
@@ -59,8 +62,12 @@
       "unavailable": "Niedostępna",
       "environment": "Środowisko",
       "backend": "Połączenie z danymi",
-      "notConfigured": "Nieskonfigurowane (etap 1)",
-      "configured": "Skonfigurowane"
+      "notConfigured": "Nieskonfigurowane",
+      "configured": "Skonfigurowane",
+      "connection": "Odczyt katalogów",
+      "checking": "Sprawdzanie…",
+      "connectionOk": "Poprawny",
+      "connectionFailed": "Niepowodzenie"
     }
   },
   "notFound": {

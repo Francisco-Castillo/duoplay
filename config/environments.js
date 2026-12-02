@@ -1,9 +1,12 @@
 // Configuración por entorno. Solo valores PÚBLICOS: la URL del proyecto y la clave anon de Supabase
 // (pública por diseño; los datos los protege RLS). Nunca poner aquí service_role, contraseñas ni tokens.
-// Los valores se completan cuando exista cada proyecto de Supabase (etapa 1). No se inventan.
+// `prod` queda sin configurar hasta que exista el proyecto de producción. No se inventan valores.
 
 export const environments = {
-  dev: { supabaseUrl: null, supabaseAnonKey: null },
+  dev: {
+    supabaseUrl: 'https://kpxvpibcukaktezieufk.supabase.co',
+    supabaseAnonKey: 'sb_publishable_Usj7_OiWeOHALKLpL7w1jQ_HN0qA5kD',
+  },
   prod: { supabaseUrl: null, supabaseAnonKey: null },
 };
 

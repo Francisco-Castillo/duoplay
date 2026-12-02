@@ -1,5 +1,8 @@
 {
-  "_meta": { "locale": "es", "review_status": "draft" },
+  "_meta": {
+    "locale": "es",
+    "review_status": "draft"
+  },
   "app": {
     "name": "DuoPlay",
     "tagline": "Dos personas. Un mundo para compartir"
@@ -59,8 +62,12 @@
       "unavailable": "No disponible",
       "environment": "Entorno",
       "backend": "Conexión de datos",
-      "notConfigured": "Sin configurar (etapa 1)",
-      "configured": "Configurada"
+      "notConfigured": "Sin configurar",
+      "configured": "Configurada",
+      "connection": "Lectura de catálogos",
+      "checking": "Verificando…",
+      "connectionOk": "Correcta",
+      "connectionFailed": "Falló"
     }
   },
   "notFound": {

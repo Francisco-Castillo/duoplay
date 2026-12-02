@@ -1,5 +1,6 @@
 import { createCard } from '../../ui/card.js';
-import { getSupabaseStatus } from '../../core/supabase-client.js';
+import { getSupabaseStatus, getClient } from '../../core/supabase-client.js';
+import { verifyConnection } from '../../data/catalogs.repo.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -13,6 +14,33 @@ function createStatusRow(label, value, state) {
   const term = element('dt', 'status__label', label);
   const detail = element('dd', `status__value status__value--${state}`, value);
   row.append(term, detail);
+  return row;
+}
+
+// La prueba se hace una vez por sesión; al cambiar de idioma se reutiliza el resultado.
+let verification = null;
+
+function runVerification() {
+  verification ??= verifyConnection(getClient());
+  return verification;
+}
+
+function describeConnection(t, result) {
+  if (!result) return { text: t('about.tech.checking'), state: 'neutral' };
+  return result.ok
+    ? { text: t('about.tech.connectionOk'), state: 'ok' }
+    : { text: t('about.tech.connectionFailed'), state: 'warn' };
+}
+
+function createConnectionRow(t) {
+  const initial = describeConnection(t, null);
+  const row = createStatusRow(t('about.tech.connection'), initial.text, initial.state);
+  const value = row.querySelector('dd');
+  runVerification().then((result) => {
+    const { text, state } = describeConnection(t, result);
+    value.textContent = text;
+    value.className = `status__value status__value--${state}`;
+  });
   return row;
 }
 
@@ -44,6 +72,7 @@ export function render({ t }) {
       status.configured ? 'ok' : 'neutral',
     ),
   );
+  if (status.libraryLoaded && status.configured) list.append(createConnectionRow(t));
   tech.append(element('h2', 'section-title', t('about.tech.heading')), list);
 
   view.append(title, element('p', 'lead', t('about.intro')), principles, tech);

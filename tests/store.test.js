@@ -34,9 +34,11 @@ test('entornos: localhost es dev; cualquier otro host es prod', () => {
   assert.equal(getEnvironment('localhost').name, 'dev');
 });
 
-test('entornos: sin credenciales no está configurado (no se inventan valores)', () => {
-  assert.equal(isEnvironmentConfigured(getEnvironment('localhost')), false);
+test('entornos: dev está configurado; prod no (no se inventan valores)', () => {
+  assert.equal(isEnvironmentConfigured(getEnvironment('localhost')), true);
+  assert.equal(isEnvironmentConfigured(getEnvironment('francisco-castillo.github.io')), false);
   assert.equal(isEnvironmentConfigured({ supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'k' }), true);
+  assert.equal(isEnvironmentConfigured({ supabaseUrl: null, supabaseAnonKey: 'k' }), false);
 });
 
 test('supabase-client: detecta si la librería está o no cargada', () => {
@@ -44,5 +46,5 @@ test('supabase-client: detecta si la librería está o no cargada', () => {
   assert.equal(isLibraryLoaded({ supabase: {} }), false);
   assert.equal(isLibraryLoaded({ supabase: { createClient() {} } }), true);
   const status = getSupabaseStatus({ location: { hostname: 'localhost' } });
-  assert.deepEqual(status, { libraryLoaded: false, environmentName: 'dev', configured: false });
+  assert.deepEqual(status, { libraryLoaded: false, environmentName: 'dev', configured: true });
 });
