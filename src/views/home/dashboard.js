@@ -162,11 +162,12 @@ function buildGames({ context, latestGame }) {
   const info = describeSession(latestGame, { userId: session.userId, locale });
   const live = isLiveSession(latestGame) ? describeLive(latestGame, { userId: session.userId, locale, nowMs: Date.now() }) : null;
   const liveKey = live && (live.live === LIVE_PHASE.INVITED ? 'dashboard.games.invited' : live.live === LIVE_PHASE.WAITING_JOIN ? 'dashboard.games.waitingJoin' : 'dashboard.games.liveOn');
-  const textKey = liveKey || {
+  const phaseKeys = {
     [GAME_PHASE.ANSWERING]: 'dashboard.games.answering',
     [GAME_PHASE.WAITING]: 'dashboard.games.waiting',
     [GAME_PHASE.COMPLETED]: 'dashboard.games.completed',
-  }[info.phase] ?? 'dashboard.games.none';
+  };
+  const textKey = liveKey || phaseKeys[info.phase] || 'dashboard.games.none';
   section.append(element('p', 'dashboard-panel__text', t(textKey, { pending: info.pending, xp: GAME_REWARD_XP })));
   const joining = live?.live === LIVE_PHASE.INVITED;
   const inProgress = info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
