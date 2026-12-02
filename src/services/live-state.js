@@ -20,8 +20,8 @@ export function isLiveSession(session) {
   return session?.mode === 'simultaneous' && ['lobby', 'in_progress'].includes(session.status);
 }
 
-export function describeLive(session, { userId, locale, nowMs }) {
-  const base = describeSession(session, { userId, locale });
+export function describeLive(session, { userId, locale, nowMs, results = null }) {
+  const base = describeSession(session, { userId, locale, results });
   const participants = session.game_participants ?? [];
   const myReady = participants.find((participant) => participant.user_id === userId)?.ready_for ?? 0;
   const partnerReady = participants.find((participant) => participant.user_id !== userId)?.ready_for ?? 0;

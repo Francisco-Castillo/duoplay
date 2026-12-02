@@ -83,8 +83,8 @@
       "xp": "{current} / {next} XP"
     },
     "games": {
-      "title": "Pytania dla pary",
-      "none": "Odpowiedzcie we własnym tempie na pięć pytań, aby lepiej się poznać. Każde z was zdobywa {xp} XP po ich ukończeniu.",
+      "title": "Gry",
+      "none": "Wybierzcie grę na początek. Każda ukończona partia daje każdemu z was {xp} XP.",
       "answering": "Masz pytania bez odpowiedzi: {pending}.",
       "waiting": "Odpowiedziałeś(-aś) na wszystko. Czekamy na drugą osobę, bez pośpiechu.",
       "completed": "Ostatnia partia jest ukończona. Zagramy jeszcze raz?",
@@ -182,7 +182,8 @@
       "roundNotClosed": "Runda jeszcze się nie skończyła. Brakuje odpowiedzi lub upływu czasu.",
       "roundClosed": "Runda już się zamknęła: nie można odpowiedzieć.",
       "wrongRound": "To pytanie nie należy do bieżącej rundy. Ekran został odświeżony.",
-      "invalidTimeLimit": "Limit czasu jest nieprawidłowy."
+      "invalidTimeLimit": "Limit czasu jest nieprawidłowy.",
+      "invalidOption": "Ta odpowiedź jest nieprawidłowa."
     },
     "live": {
       "startTitle": "Zagrajcie razem teraz",
@@ -223,6 +224,25 @@
       "finish": "Zakończ partię",
       "continuing": "Kontynuowanie…",
       "previousRounds": "Poprzednie rundy"
+    },
+    "culture": {
+      "title": "Kultura",
+      "text": "Pięć pytań o kulturę waszych krajów: kuchnia, historia, zwyczaje i nie tylko. Każde z was odpowiada, a potem razem odkrywacie poprawne odpowiedzi. We własnym tempie albo razem teraz. Po ukończeniu partii każde z was zdobywa {xp} XP."
+    },
+    "hub": {
+      "intro": "Wybierzcie grę. Każda ukończona partia daje każdemu z was {xp} XP, bez pośpiechu i bez kar.",
+      "play": "Graj"
+    },
+    "backToList": "← Wszystkie gry",
+    "choice": {
+      "hint": "Wybierz jedną odpowiedź. Po wysłaniu nie można jej zmienić.",
+      "required": "Wybierz odpowiedź przed wysłaniem."
+    },
+    "result": {
+      "correct": "Poprawna",
+      "incorrect": "Niepoprawna",
+      "correctAnswer": "Poprawna odpowiedź: {answer}",
+      "score": "Razem udzieliliście {correct} poprawnych odpowiedzi na {answered}."
     }
   },
   "about": {

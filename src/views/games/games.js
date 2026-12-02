@@ -1,4 +1,4 @@
-import { fetchLatestSession, fetchServerTime, startQuestionsGame } from '../../data/games.repo.js';
+import { fetchCultureResults, fetchLatestSession, fetchServerTime, startGame } from '../../data/games.repo.js';
 import { subscribeToCoupleGames } from '../../data/games.realtime.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { COUPLE_STATUS } from '../../services/couple-status.js';
@@ -10,22 +10,25 @@ import { createNotice } from '../../ui/notice.js';
 import { buildAbandon } from './actions.js';
 import { button, element } from './dom.js';
 import { buildLive } from './live-view.js';
-import { buildAnswerForm, buildAnsweredCard } from './question-cards.js';
+import { buildAnsweredCard, buildQuestionForm } from './question-cards.js';
 
-export function render(context) {
+// Motor de partidas: sirve a todos los juegos. `definition` sale de services/game-catalog.js.
+export function renderGame(context, definition) {
   const { t } = context;
   const view = element('div', 'games');
-  const title = element('h1', 'page-title', t('games.title'));
+  const back = element('a', 'back-link', t('games.backToList'));
+  back.href = '#/games';
+  const title = element('h1', 'page-title', t(definition.titleKey));
   title.tabIndex = -1;
   const body = element('div', 'games__body');
   body.append(createNotice(t('games.loading'), 'info'));
-  view.append(title, body);
+  view.append(back, title, body);
 
-  load({ context, view, body });
+  load({ context, view, body, definition });
   return view;
 }
 
-async function load({ context, view, body }) {
+async function load({ context, view, body, definition }) {
   const { t, session } = context;
   try {
     const { current } = await loadCoupleState(session.userId);
@@ -36,7 +39,7 @@ async function load({ context, view, body }) {
     }
     const partner = await loadPartnerProfile(current.partnerId);
     if (!view.isConnected) return;
-    const game = createGame({ context, view, body, couple: current.couple, partnerName: partner?.display_name ?? t('games.partnerFallback') });
+    const game = createGame({ context, view, body, definition, couple: current.couple, partnerName: partner?.display_name ?? t('games.partnerFallback') });
     await game.refresh();
     startLiveUpdates(game);
   } catch (error) {
@@ -55,9 +58,10 @@ function buildNeedsCouple(t) {
 }
 
 // Estado compartido de la pantalla. `refresh` vuelve a leer y a dibujar; un aviso en vivo o una acción lo invocan.
-function createGame({ context, view, body, couple, partnerName }) {
+function createGame({ context, view, body, definition, couple, partnerName }) {
   const game = {
-    context, view, body, couple, partnerName,
+    context, view, body, definition, couple, partnerName,
+    results: null,             // respuestas correctas ya reveladas (solo juegos de opción múltiple)
     drafts: new Map(),         // borradores de respuesta: un nuevo dibujo no debe borrar lo que se está escribiendo
     serverOffsetMs: 0,         // hora del servidor ≈ Date.now() + serverOffsetMs
     signature: null,           // última lectura dibujada: si no cambió, no se vuelve a dibujar
@@ -76,25 +80,41 @@ async function refresh(game, noticeKey, force) {
   }
   const sequence = ++game.sequence;
   try {
-    const [latest, serverTime] = await Promise.all([fetchLatestSession(game.couple.id), fetchServerTime().catch(() => null)]);
+    const [latest, serverTime] = await Promise.all([fetchLatestSession(game.couple.id, game.definition.gameType), fetchServerTime().catch(() => null)]);
+    const results = await readResults(game, latest);
     if (sequence !== game.sequence || !game.view.isConnected) return;
     if (serverTime) game.serverOffsetMs = computeServerOffsetMs(serverTime);
-    const signature = JSON.stringify(latest);
+    const signature = JSON.stringify([latest, results]);
     if (!noticeKey && !force && signature === game.signature) return;
     game.signature = signature;
+    game.results = results;
 
     const typing = document.activeElement?.id === 'answer-text';
+    const choosing = document.activeElement?.classList?.contains('choice__input');
     draw(game, latest, noticeKey);
     if (typing) {
       const input = game.body.querySelector('#answer-text');
       input?.focus();
       input?.setSelectionRange(input.value.length, input.value.length);
     }
+    if (choosing) game.body.querySelector('.choice__input:checked')?.focus();
   } catch (error) {
     console.error(error);
     if (sequence !== game.sequence || !game.view.isConnected) return;
     game.body.replaceChildren(createNotice(game.context.t(gameErrorKey(error)), 'warn'));
     game.signature = null;
+  }
+}
+
+// Respuestas correctas ya reveladas (solo juegos de opción múltiple). Si falla, la partida se sigue viendo sin ellas y
+// la próxima lectura las trae: no vale la pena romper la pantalla por esto.
+async function readResults(game, session) {
+  if (game.definition.kind !== 'choice' || !session) return null;
+  try {
+    return await fetchCultureResults(session.id);
+  } catch (error) {
+    console.error(error);
+    return game.results;
   }
 }
 
@@ -130,12 +150,12 @@ function startLiveUpdates(game) {
 function draw(game, session, noticeKey) {
   const { context, body, partnerName } = game;
   const { t, locale, session: auth } = context;
-  const info = describeSession(session, { userId: auth.userId, locale });
+  const info = describeSession(session, { userId: auth.userId, locale, results: game.results });
 
   const intro = element('section', 'games-panel');
   intro.append(
-    element('h2', 'games-panel__title', t('games.questions.title')),
-    element('p', 'games-panel__text', t('games.questions.text', { xp: GAME_REWARD_XP })),
+    element('h2', 'games-panel__title', t(game.definition.titleKey)),
+    element('p', 'games-panel__text', t(game.definition.textKey, { xp: GAME_REWARD_XP })),
   );
 
   const children = [];
@@ -151,6 +171,7 @@ function draw(game, session, noticeKey) {
   }
 
   if (info.phase === GAME_PHASE.COMPLETED) children.push(createNotice(t('games.status.completed', { xp: info.xp }), 'ok'));
+  if (info.phase === GAME_PHASE.COMPLETED && info.score) children.push(createNotice(t('games.result.score', { correct: info.score.correct, answered: info.score.answered }), 'ok'));
   if (info.phase === GAME_PHASE.ABANDONED) children.push(createNotice(t('games.status.abandoned'), 'info'));
   if (info.phase === GAME_PHASE.WAITING) children.push(createNotice(t('games.status.waiting', { name: partnerName }), 'info'));
   if (info.phase === GAME_PHASE.ANSWERING) children.push(element('p', 'couple-meta', t('games.progress', { done: info.answeredByMe, total: info.total })));
@@ -161,7 +182,7 @@ function draw(game, session, noticeKey) {
       if (question.mine !== null || info.phase === GAME_PHASE.COMPLETED) {
         children.push(buildAnsweredCard({ t, question, partnerName, missingKey: info.phase === GAME_PHASE.COMPLETED ? 'games.live.noAnswerTimeout' : 'games.answer.notYet' }));
       } else if (question.position === info.nextPosition) {
-        children.push(buildAnswerForm({ game, sessionId: info.sessionId, question }));
+        children.push(buildQuestionForm({ game, sessionId: info.sessionId, question }));
       }
     }
   }
@@ -205,7 +226,7 @@ async function start({ game, feedback, button: trigger, label, options }) {
   feedback.replaceChildren();
   setBusy(trigger, true, label, t('games.starting'));
   try {
-    await startQuestionsGame(options);
+    await startGame({ gameType: game.definition.gameType, ...options });
     await game.refresh();
   } catch (error) {
     console.error(error);

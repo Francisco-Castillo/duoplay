@@ -5,7 +5,7 @@ import { createNotice } from '../../ui/notice.js';
 import { setBusy } from '../../ui/form-helpers.js';
 import { LOBBY_ABANDON_KEYS, buildAbandon } from './actions.js';
 import { button, element } from './dom.js';
-import { buildAnswerForm, buildAnsweredCard } from './question-cards.js';
+import { buildAnsweredCard, buildQuestionForm } from './question-cards.js';
 
 // Partida simultánea (sala de espera y rondas). Devuelve los nodos y un `tick` que actualiza la cuenta
 // regresiva cada fracción de segundo sin volver a dibujar la pantalla.
@@ -13,7 +13,7 @@ export function buildLive({ game, session }) {
   const { t, locale, session: auth } = game.context;
   const { partnerName } = game;
   const nowMs = () => Date.now() + game.serverOffsetMs;
-  const info = describeLive(session, { userId: auth.userId, locale, nowMs: nowMs() });
+  const info = describeLive(session, { userId: auth.userId, locale, nowMs: nowMs(), results: game.results });
   const feedback = element('div', 'form__feedback');
   const nodes = [];
   let countdown = null;
@@ -35,7 +35,7 @@ export function buildLive({ game, session }) {
 
   const title = t('games.live.roundTitle', { round: info.round });
   if (info.live === LIVE_PHASE.ANSWERING) {
-    nodes.push(buildAnswerForm({ game, sessionId: session.id, question: info.question, title }));
+    nodes.push(buildQuestionForm({ game, sessionId: session.id, question: info.question, title }));
   } else if (info.live === LIVE_PHASE.WAITING_ANSWER) {
     nodes.push(buildAnsweredCard({ t, question: info.question, partnerName, title, missingKey: 'games.live.partnerAnswering' }));
     nodes.push(createNotice(t('games.live.waitingAnswer', { name: partnerName }), 'info'));

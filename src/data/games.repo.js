@@ -4,6 +4,7 @@
 import { getClient } from '../core/supabase-client.js';
 
 export const GAME_COUPLE_QUESTIONS = 'couple-questions';
+export const GAME_CULTURE_QUIZ = 'culture-quiz';
 
 export class GameError extends Error {
   constructor(message, source) {
@@ -15,8 +16,8 @@ export class GameError extends Error {
   }
 }
 
-const SESSION_COLUMNS = `id, status, mode, created_at, ended_at, time_limit_seconds, started_at, current_round, round_deadline,
-  session_questions(position, question_id, question_bank(text_es, text_pl)),
+const SESSION_COLUMNS = `id, game_type, status, mode, created_at, ended_at, time_limit_seconds, started_at, current_round, round_deadline,
+  session_questions(position, question_id, question_bank(text_es, text_pl, kind, question_options(position, text_es, text_pl))),
   question_answers(position, user_id, answer, answered_at),
   game_participants(user_id, xp_awarded, ready_for)`;
 
@@ -25,11 +26,11 @@ function unwrap({ data, error }, action) {
   return data;
 }
 
-// La partida más reciente de la pareja para este juego (en curso o terminada), o null.
-export async function fetchLatestSession(coupleId, client = getClient()) {
+// La partida más reciente de la pareja para ese juego (en curso o terminada), o null.
+export async function fetchLatestSession(coupleId, gameType = GAME_COUPLE_QUESTIONS, client = getClient()) {
   const rows = unwrap(
     await client.from('game_sessions').select(SESSION_COLUMNS)
-      .eq('couple_id', coupleId).eq('game_type', GAME_COUPLE_QUESTIONS)
+      .eq('couple_id', coupleId).eq('game_type', gameType)
       .order('created_at', { ascending: false }).limit(1),
     'la lectura de partidas',
   );
@@ -38,8 +39,8 @@ export async function fetchLatestSession(coupleId, client = getClient()) {
 
 // mode: 'async' (a su ritmo) o 'simultaneous' (juntos ahora, con sala de espera). timeLimitSeconds solo aplica
 // al simultáneo; null = sin límite.
-export async function startQuestionsGame({ mode = 'async', timeLimitSeconds = null } = {}, client = getClient()) {
-  const args = { p_game_type: GAME_COUPLE_QUESTIONS, p_mode: mode };
+export async function startGame({ gameType = GAME_COUPLE_QUESTIONS, mode = 'async', timeLimitSeconds = null } = {}, client = getClient()) {
+  const args = { p_game_type: gameType, p_mode: mode };
   if (timeLimitSeconds !== null) args.p_time_limit_seconds = timeLimitSeconds;
   return unwrap(await client.rpc('start_game_session', args), 'start_game_session');
 }
@@ -56,6 +57,11 @@ export async function fetchServerTime(client = getClient()) {
 
 export async function submitAnswer({ sessionId, position, answer }, client = getClient()) {
   return unwrap(await client.rpc('submit_answer', { p_session_id: sessionId, p_position: position, p_answer: answer }), 'submit_answer');
+}
+
+// Respuestas correctas de "Cultura" solo de las preguntas ya resueltas para esta persona (lo decide el servidor).
+export async function fetchCultureResults(sessionId, client = getClient()) {
+  return unwrap(await client.rpc('get_culture_results', { p_session_id: sessionId }), 'get_culture_results');
 }
 
 export async function abandonSession(sessionId, client = getClient()) {

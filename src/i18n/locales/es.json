@@ -83,8 +83,8 @@
       "xp": "{current} / {next} XP"
     },
     "games": {
-      "title": "Preguntas de pareja",
-      "none": "Respondan a su ritmo cinco preguntas para conocerse mejor. Cada uno suma {xp} XP al completarlas.",
+      "title": "Juegos",
+      "none": "Elijan un juego para empezar. Cada partida completa suma {xp} XP a cada uno.",
       "answering": "Quedan {pending} preguntas por responder en la partida en curso.",
       "waiting": "Ya respondiste todo. Falta la otra persona, sin apuro.",
       "completed": "La última partida está completa. ¿Jugamos otra?",
@@ -182,7 +182,8 @@
       "roundNotClosed": "La ronda todavía no terminó. Falta una respuesta o que se acabe el tiempo.",
       "roundClosed": "La ronda ya cerró: no se puede responder.",
       "wrongRound": "Esa pregunta no es la de la ronda actual. Se actualizó la pantalla.",
-      "invalidTimeLimit": "El límite de tiempo no es válido."
+      "invalidTimeLimit": "El límite de tiempo no es válido.",
+      "invalidOption": "Esa opción no es válida."
     },
     "live": {
       "startTitle": "Jugar juntos ahora",
@@ -223,6 +224,25 @@
       "finish": "Terminar la partida",
       "continuing": "Continuando…",
       "previousRounds": "Rondas anteriores"
+    },
+    "culture": {
+      "title": "Cultura",
+      "text": "Cinco preguntas sobre la cultura de sus países: comida, historia, costumbres y más. Cada uno responde y descubren juntos cuáles eran las respuestas correctas. A su ritmo o juntos ahora. Al completar la partida, cada uno suma {xp} XP."
+    },
+    "hub": {
+      "intro": "Elijan un juego. Cada partida completa suma {xp} XP a cada uno, sin apuro y sin penalización.",
+      "play": "Jugar"
+    },
+    "backToList": "← Todos los juegos",
+    "choice": {
+      "hint": "Elige una opción. Una vez enviada, no se puede cambiar.",
+      "required": "Elige una opción antes de enviar."
+    },
+    "result": {
+      "correct": "Correcta",
+      "incorrect": "Incorrecta",
+      "correctAnswer": "Respuesta correcta: {answer}",
+      "score": "Entre los dos acertaron {correct} de {answered} respuestas."
     }
   },
   "about": {

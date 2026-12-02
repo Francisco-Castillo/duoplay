@@ -26,7 +26,9 @@ const routes = {
   '/reset-password': { access: ACCESS.PUBLIC, load: () => import('./views/reset-password/reset-password.js') },
   '/profile': { access: ACCESS.PRIVATE, load: () => import('./views/profile/profile.js') },
   '/couple': { access: ACCESS.PRIVATE, load: () => import('./views/couple/couple.js') },
-  '/games': { access: ACCESS.PRIVATE, load: () => import('./views/games/games.js') },
+  '/games': { access: ACCESS.PRIVATE, load: () => import('./views/games/hub.js') },
+  '/games/questions': { access: ACCESS.PRIVATE, load: () => import('./views/games/questions.js') },
+  '/games/culture': { access: ACCESS.PRIVATE, load: () => import('./views/games/culture.js') },
   '/challenges': { access: ACCESS.PRIVATE, load: () => import('./views/challenges/challenges.js') },
 };
 const loadNotFound = () => import('./views/not-found/not-found.js');
@@ -157,7 +159,8 @@ function updateNavigationState() {
   for (const link of document.querySelectorAll('.bottom-nav__link')) {
     const audience = link.dataset.audience;
     link.hidden = (audience === 'guest' && authenticated) || (audience === 'private' && !authenticated);
-    if (link.dataset.route === path) link.setAttribute('aria-current', 'page');
+    const route = link.dataset.route;
+    if (route === path || (route !== '/' && path?.startsWith(`${route}/`))) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
   }
 }

@@ -411,3 +411,88 @@
 .round-header__timer--urgent {
   color: var(--warn);
 }
+
+/* Cultura: opciones de respuesta, veredicto y respuesta correcta. */
+.back-link {
+  display: inline-block;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.back-link:hover,
+.back-link:focus-visible {
+  color: var(--text);
+}
+
+.choice {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.choice__option {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+
+.choice__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.choice__text {
+  display: block;
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-base) var(--ease), background-color var(--duration-base) var(--ease);
+}
+
+.choice__option:hover .choice__text {
+  border-color: var(--solo);
+}
+
+.choice__input:checked + .choice__text {
+  border-color: var(--solo);
+  background: var(--solo-soft);
+  font-weight: 700;
+}
+
+.choice__input:focus-visible + .choice__text {
+  outline: 2px solid var(--solo);
+  outline-offset: 2px;
+}
+
+.answer__verdict {
+  font-size: var(--text-sm);
+  font-weight: 800;
+}
+
+.answer__verdict--ok {
+  color: var(--ok);
+}
+
+.answer__verdict--bad {
+  color: var(--warn);
+}
+
+.result {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.result__answer {
+  font-weight: 800;
+}
+
+.result__why {
+  color: var(--text-muted);
+}
