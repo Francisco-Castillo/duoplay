@@ -1,4 +1,4 @@
-# Arquitectura (estado: etapa 2)
+# Arquitectura (estado: etapa 3)
 
 SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual por GitHub Pages. Sin dependencias de runtime salvo supabase-js por CDN. `package.json` no tiene dependencias: solo habilita ES modules y `npm test` (runner nativo de Node).
 
@@ -26,6 +26,8 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `src/i18n/locales/*.json` | Textos es y pl. `_meta.review_status` indica el estado de revisión |
 | `src/ui/*` | Componentes sin estado: iconos, marca, tarjeta, selector de idioma, campos de formulario, avisos, avatar y selector de avatares |
 | `src/views/*` | Una pantalla por ruta. Contrato: `render({ t })` devuelve un nodo DOM |
+| `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, progreso individual y compartido, "próximamente"). El XP real llegará con los retos diarios: hoy ambos progresos se muestran en 0 |
+| `src/services/couple-state-loader.js`, `dashboard-state.js`, `level-progress.js` | Lectura compartida de perfil + pareja vigente; qué mostrar en el dashboard; nivel a partir del XP (100 XP por nivel, regla provisoria) |
 | `assets/css/*` | `tokens.css` (variables), `base.css`, `components.css`, `views/home.css` |
 
 Dependencia: vistas → ui/core/i18n. Ningún módulo de `core` ni `i18n` conoce las vistas.

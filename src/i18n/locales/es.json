@@ -41,6 +41,44 @@
       }
     }
   },
+  "dashboard": {
+    "title": "Inicio",
+    "loading": "Cargando el inicio…",
+    "prompt": {
+      "profileIncomplete": {
+        "title": "Completar el perfil",
+        "text": "Para crear una pareja o unirse a una, primero completar el país y el idioma nativo.",
+        "action": "Ir al perfil"
+      },
+      "noCouple": {
+        "title": "Armen su espacio",
+        "text": "Crear una pareja y compartir el código, o unirse con el código recibido.",
+        "action": "Crear o unirse"
+      },
+      "pending": {
+        "title": "Esperando a la otra persona",
+        "text": "La invitación sigue abierta. Compartir el código para que la otra persona se una.",
+        "action": "Ver invitación"
+      }
+    },
+    "couple": {
+      "title": "Su pareja",
+      "you": "Yo",
+      "partnerUnknown": "Integrante sin perfil",
+      "since": "Juntos desde el {date}",
+      "manage": "Ver pareja"
+    },
+    "progress": {
+      "solo": "Progreso individual",
+      "shared": "Progreso de la pareja",
+      "level": "Nivel {level}",
+      "xp": "{current} / {next} XP"
+    },
+    "upcoming": {
+      "heading": "Próximamente",
+      "soon": "Estará disponible en una próxima versión."
+    }
+  },
   "about": {
     "title": "Acerca de DuoPlay",
     "intro": "DuoPlay es un espacio privado de juegos pensado para dos personas: divertirse, conocerse mejor y compartir sus culturas e idiomas.",

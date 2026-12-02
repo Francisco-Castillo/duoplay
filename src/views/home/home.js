@@ -1,5 +1,6 @@
 import { createCard } from '../../ui/card.js';
 import { createLogoMark } from '../../ui/logo.js';
+import { render as renderDashboard } from './dashboard.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -14,7 +15,7 @@ function createLegendItem(tone, label) {
   return item;
 }
 
-export function render({ t }) {
+function renderWelcome({ t }) {
   const view = element('div', 'home');
 
   const hero = element('section', 'hero');
@@ -43,4 +44,9 @@ export function render({ t }) {
 
   view.append(hero, legend, features);
   return view;
+}
+
+// Con sesión, el inicio es el dashboard; sin sesión, la bienvenida pública.
+export function render(context) {
+  return context.session.status === 'authenticated' ? renderDashboard(context) : renderWelcome(context);
 }

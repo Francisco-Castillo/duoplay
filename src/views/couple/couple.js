@@ -1,10 +1,10 @@
 import { fetchCountries } from '../../data/catalogs.repo.js';
-import { fetchMyProfile } from '../../data/profiles.repo.js';
-import { createCouple, fetchMyCouples, fetchPartnerProfile, joinCouple, leaveCouple, regenerateInvite, updateCoupleTimezone } from '../../data/couples.repo.js';
+import { createCouple, joinCouple, leaveCouple, regenerateInvite, updateCoupleTimezone } from '../../data/couples.repo.js';
 import { formatDate } from '../../i18n/format.js';
 import { createNameFormatter } from '../../i18n/names.js';
 import { coupleErrorKey, joinReasonKey } from '../../services/couple-errors.js';
-import { COUPLE_STATUS, coupleSignature, isInviteExpired, selectCurrentCouple } from '../../services/couple-status.js';
+import { COUPLE_STATUS, coupleSignature, isInviteExpired } from '../../services/couple-status.js';
+import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { formatInviteCode, isValidInviteCode, normalizeInviteCode } from '../../services/invite-code.js';
 import { isProfileComplete, suggestTimezone, timezoneOptions } from '../../services/profile-form.js';
 import { createAvatar } from '../../ui/avatar.js';
@@ -63,10 +63,7 @@ function createController({ context, view, body }) {
   };
 
   async function readState() {
-    const [profile, couples] = await Promise.all([fetchMyProfile(session.userId), fetchMyCouples()]);
-    if (!profile) throw new Error('Perfil inexistente');
-    const current = selectCurrentCouple(couples, session.userId);
-    return { profile, current };
+    return loadCoupleState(session.userId);
   }
 
   async function load() {
@@ -345,7 +342,7 @@ async function buildActive({ context, profile, current, actions }) {
   const { couple } = current;
   const names = createNameFormatter(locale);
   const [partner, countries] = await Promise.all([
-    current.partnerId ? fetchPartnerProfile(current.partnerId).catch((error) => { console.error(error); return null; }) : null,
+    loadPartnerProfile(current.partnerId),
     fetchCountries().catch(() => []),
   ]);
   const knownCountries = new Set(countries.map(({ code }) => code));

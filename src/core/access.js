@@ -4,7 +4,7 @@
 export const ACCESS = Object.freeze({ PUBLIC: 'public', GUEST: 'guest', PRIVATE: 'private' });
 
 export const LOGIN_PATH = '/login';
-export const AUTHENTICATED_HOME = '/profile';
+export const AUTHENTICATED_HOME = '/';
 
 export function resolveAccess(route, sessionStatus) {
   if (!route) return { allowed: true };
