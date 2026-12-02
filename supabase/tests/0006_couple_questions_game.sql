@@ -103,7 +103,7 @@ begin
   v_report := v_report || E'\n[3] start_game_session\n';
   v_report := v_report || pg_temp.expect('juego y modo no soportados',
     pg_temp.q('authenticated', v_a, $q$select public.start_game_session('otro-juego', 'async')::text$q$)
-    || pg_temp.q('authenticated', v_a, $q$select public.start_game_session('couple-questions', 'simultaneous')::text$q$)
+    || pg_temp.q('authenticated', v_a, $q$select public.start_game_session('couple-questions', 'turnos')::text$q$)
     || pg_temp.q('authenticated', v_a, $q$select public.start_game_session(null, null)::text$q$),
     '^ERR:22023:unsupported_gameERR:22023:unsupported_modeERR:22023:unsupported_game$') || E'\n';
   v_s1 := pg_temp.q('authenticated', v_a, $q$select (public.start_game_session('couple-questions', 'async')).id::text$q$);
@@ -257,7 +257,7 @@ begin
   v_report := v_report || pg_temp.expect('ninguna recibe un identificador de usuario; los parámetros son solo los datos de la operación',
     (select string_agg(proname || '(' || coalesce(array_to_string(proargnames, ','), '') || ')', ' ' order by proname)
        from pg_proc where pronamespace = 'public'::regnamespace and proname in ('start_game_session', 'submit_answer', 'abandon_game_session')),
-    '^abandon_game_session\(p_session_id\) start_game_session\(p_game_type,p_mode\) submit_answer\(p_session_id,p_position,p_answer\)$') || E'\n';
+    '^abandon_game_session\(p_session_id\) start_game_session\(p_game_type,p_mode,p_time_limit_seconds\) submit_answer\(p_session_id,p_position,p_answer\)$') || E'\n';
   v_report := v_report || pg_temp.expect('las cinco tablas nuevas tienen RLS y exactamente una política (de lectura)',
     (select string_agg(c.relname || ':' || c.relrowsecurity || ':' || (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname and p.cmd = 'SELECT') || ':' || (select count(*) from pg_policies p where p.schemaname = 'public' and p.tablename = c.relname), ' ' order by c.relname)
        from pg_class c where c.relnamespace = 'public'::regnamespace and c.relname in ('game_sessions', 'game_participants', 'question_bank', 'session_questions', 'question_answers')),

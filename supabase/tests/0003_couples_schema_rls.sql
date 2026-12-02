@@ -384,7 +384,7 @@ begin
   v_report := v_report || pg_temp.expect('policy_helpers: funciones ejecutables por authenticated y no por anon',
     (select string_agg(p.proname || ':' || has_function_privilege('authenticated', p.oid, 'EXECUTE') || ':' || has_function_privilege('anon', p.oid, 'EXECUTE'), ',' order by p.proname)
        from pg_proc p where p.pronamespace = 'policy_helpers'::regnamespace),
-    '^has_answered:true:false,is_couple_member:true:false,is_current_partner:true:false$') || E'\n';
+    '^can_see_answer:true:false,is_couple_member:true:false,is_current_partner:true:false$') || E'\n';
   v_report := v_report || pg_temp.expect('higiene: toda función de public, private y policy_helpers fija search_path vacío',
     (select coalesce(string_agg(n.nspname || '.' || p.proname, ','), 'ninguna')
        from pg_proc p join pg_namespace n on n.oid = p.pronamespace

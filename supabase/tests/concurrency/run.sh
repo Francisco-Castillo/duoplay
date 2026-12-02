@@ -308,7 +308,105 @@ done
 check "la partida siempre queda abandonada; responder tiene éxito o recibe session_not_open" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[14] Invariantes globales al terminar"
+new_live_session() { # devuelve "a b sid": pareja activa con una partida simultánea ya iniciada (ronda 1)
+  local a b sid; read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('couple-questions', 'simultaneous', 60)).id::text")"
+  call_once "$b" "public.mark_ready('$sid')::text" >/dev/null
+  echo "$a $b $sid"
+}
+
+echo; echo "[14] Las dos personas tocan \"listo\" a la vez en la sala de espera (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('couple-questions', 'simultaneous', 60)).id::text")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status || '/' || current_round from public.game_sessions where id = '$sid'")"
+  ready="$(sql "select count(*) from public.game_participants where session_id = '$sid' and ready_for = 1")"
+  # Quien invita ya está lista al crear la sala: si la otra persona arranca primero, su segundo "listo" recibe round_not_closed.
+  errs="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'round_not_closed')"
+  [ "$state|$ready|$errs" == "in_progress/1|2|0" ] && good=$((good + 1)) || echo "    repetición $i: estado=$state listos=$ready errores inesperados=$errs"
+done
+check "siempre arranca una sola vez en la ronda 1 y sin otros errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[15] Las dos personas responden la ronda a la vez y la cierran (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b sid <<<"$(new_live_session)"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.submit_answer('$sid', 1::smallint, 'a')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.submit_answer('$sid', 1::smallint, 'b')::text" $KEY 0.3 "$TMP/b"
+  wait
+  answers="$(sql "select count(*) from public.question_answers where session_id = '$sid'")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  seen_a="$(call_once "$a" "(select count(*) from public.question_answers where session_id = '$sid')::text")"
+  [ "$answers|$errs|$seen_a" == "2|0|2" ] && good=$((good + 1)) || echo "    repetición $i: respuestas=$answers errores=$errs vistas_por_A=$seen_a"
+done
+check "siempre se guardan las 2 respuestas, sin errores, y ambas se ven al cerrar la ronda" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[16] Las dos personas tocan "continuar" a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b sid <<<"$(new_live_session)"
+  call_once "$a" "public.submit_answer('$sid', 1::smallint, 'a')::text" >/dev/null
+  call_once "$b" "public.submit_answer('$sid', 1::smallint, 'b')::text" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/b"
+  wait
+  round="$(sql "select current_round from public.game_sessions where id = '$sid'")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  [ "$round|$errs" == "2|0" ] && good=$((good + 1)) || echo "    repetición $i: ronda=$round errores=$errs"
+done
+check "la ronda avanza exactamente una vez (a la 2) y sin errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[17] Terminar la última ronda a la vez: la partida se completa una sola vez con 20 XP (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b sid <<<"$(new_live_session)"
+  for pos in 1 2 3 4 5; do
+    call_once "$a" "public.submit_answer('$sid', $pos::smallint, 'a')::text" >/dev/null
+    call_once "$b" "public.submit_answer('$sid', $pos::smallint, 'b')::text" >/dev/null
+    call_once "$a" "public.mark_ready('$sid')::text" >/dev/null
+    [ "$pos" -lt 5 ] && call_once "$b" "public.mark_ready('$sid')::text" >/dev/null
+  done
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$b" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$a" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  xp="$(sql "select string_agg(xp_awarded::text, ',') from public.game_participants where session_id = '$sid'")"
+  # La persona que ya había continuado puede llegar con la partida completada: session_not_open es lo esperado.
+  errs="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'session_not_open')"
+  [ "$state|$xp|$errs" == "completed|20,20|0" ] && good=$((good + 1)) || echo "    repetición $i: estado=$state xp=$xp errores inesperados=$errs"
+done
+check "siempre completada una sola vez, 20 XP por persona y sin otros errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[18] Continuar frente a abandonar a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b sid <<<"$(new_live_session)"
+  call_once "$a" "public.submit_answer('$sid', 1::smallint, 'a')::text" >/dev/null
+  call_once "$b" "public.submit_answer('$sid', 1::smallint, 'b')::text" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.mark_ready('$sid')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "(public.abandon_game_session('$sid')).status" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'session_not_open')"
+  { [ "$state" == "abandoned" ] && [ "$other" == "0" ]; } && good=$((good + 1)) || echo "    repetición $i: estado=$state errores_inesperados=$other"
+done
+check "la partida siempre queda abandonada; continuar tiene éxito o recibe session_not_open" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[19] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"

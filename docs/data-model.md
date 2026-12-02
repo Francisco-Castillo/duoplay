@@ -63,8 +63,19 @@ La base de partidas es **genérica** (sirve a todos los juegos y a ambos modos);
 **Funciones** (únicas vías de escritura, identidad desde `auth.uid()`): `start_game_session(game_type, mode)`, `submit_answer(session_id, position, answer)`, `abandon_game_session(session_id)`. `get_progress()` (reemplazada) suma también el XP de los juegos.
 
 **Reglas:**
-- Solo `couple-questions` en modo `async` se puede iniciar; `simultaneous` existe en el esquema pero la función lo rechaza hasta que llegue Realtime.
+- Solo `couple-questions` se puede iniciar, en modo `async` o `simultaneous` (ver la sección siguiente).
 - 5 preguntas por partida, elegidas de forma determinista por pareja y número de partida, evitando las 20 más recientes de esa pareja.
-- **Visibilidad (RLS):** de `question_answers` ves las tuyas y, de la otra persona, solo las de preguntas que ya respondiste (`policy_helpers.has_answered`). Quien no es de la pareja no ve nada.
+- **Visibilidad (RLS):** de `question_answers` ves las tuyas y, de la otra persona, solo las de preguntas que ya respondiste (`policy_helpers.has_answered` en 0006; reemplazada por `can_see_answer` en 0007). Quien no es de la pareja no ve nada.
 - Al responder las dos personas todas las preguntas, la partida se completa y cada una recibe 20 XP. Sin XP parcial. Abandonar no tiene penalización ni XP. Un trigger impide completar una partida sin todas las respuestas.
 - Una pareja archivada conserva sus partidas como historial de solo lectura. El XP individual se conserva; el de la pareja deja de existir.
+
+## Modo simultáneo de "Preguntas de pareja" (etapa 5, incremento 2, migración 0007)
+
+Las mismas 5 preguntas, jugadas a la vez, pregunta por pregunta.
+
+- **Estados:** `game_sessions.status` pasa a `lobby` (sala de espera) → `in_progress` → `completed` / `abandoned`. Una sola partida abierta (sala o en curso) por pareja y juego.
+- **Columnas nuevas en `game_sessions`:** `time_limit_seconds` (15–600 o `null` = sin límite), `started_at`, `current_round`, `round_deadline`. En `game_participants`: `ready_for` (1 = listo para empezar; `r + 1` = listo para seguir tras la ronda `r`).
+- **Funciones:** `start_game_session(game_type, mode, time_limit_seconds default null)` (la sala nace con quien invita ya lista), `mark_ready(session_id)` (empieza la partida o avanza de ronda cuando ambas personas están listas; en la última ronda completa y da 20 XP a cada una), `get_server_time()` (para la cuenta regresiva). `submit_answer` y `abandon_game_session` se adaptan al modo. Errores nuevos: `wrong_round`, `round_closed`, `round_not_closed`, `invalid_time_limit`.
+- **Cierre de ronda:** cuando ambas respondieron o pasó `round_deadline` + 3 s de tolerancia. Se evalúa de forma perezosa al leer o escribir (sin cron). Una pregunta sin responder por falta de tiempo se salta sin penalización; el XP final es 20 para cada una aunque alguien haya agotado el tiempo.
+- **Visibilidad (RLS):** `policy_helpers.can_see_answer`: ves tus respuestas; las de la otra persona, solo cuando la partida está completada, o (en simultáneo) la ronda ya cerró o es pasada, o (en asíncrono) ya respondiste esa pregunta.
+- **Realtime:** `game_sessions`, `game_participants` y `question_answers` se añaden a la publicación `supabase_realtime`. El cliente usa los avisos solo como señal de "vuelve a leer"; la lectura (con RLS) es la fuente de verdad. Hay lectura periódica de respaldo cada 10 s.
