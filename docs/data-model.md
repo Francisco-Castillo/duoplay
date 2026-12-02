@@ -79,3 +79,17 @@ Las mismas 5 preguntas, jugadas a la vez, pregunta por pregunta.
 - **Cierre de ronda:** cuando ambas respondieron o pasó `round_deadline` + 3 s de tolerancia. Se evalúa de forma perezosa al leer o escribir (sin cron). Una pregunta sin responder por falta de tiempo se salta sin penalización; el XP final es 20 para cada una aunque alguien haya agotado el tiempo.
 - **Visibilidad (RLS):** `policy_helpers.can_see_answer`: ves tus respuestas; las de la otra persona, solo cuando la partida está completada, o (en simultáneo) la ronda ya cerró o es pasada, o (en asíncrono) ya respondiste esa pregunta.
 - **Realtime:** `game_sessions`, `game_participants` y `question_answers` se añaden a la publicación `supabase_realtime`. El cliente usa los avisos solo como señal de "vuelve a leer"; la lectura (con RLS) es la fuente de verdad. Hay lectura periódica de respaldo cada 10 s.
+
+## Juego "Cultura" (etapa 5, incremento 3, migración 0008)
+
+Cinco preguntas de opción múltiple sobre la cultura de los países de la pareja. Reutiliza las partidas, los dos modos, el XP y Realtime; solo cambia el contenido y la corrección.
+
+- **`question_bank`** gana `game_type` (`couple-questions` / `culture-quiz`), `kind` (`open` / `choice`) y `country_code` (de qué país trata la pregunta; FK a `countries`). Los ids de cultura son `c-NNN`; los de pareja siguen siendo `q-NNN`.
+- **`question_options`**: 4 opciones por pregunta (`position` 1 a 4, texto es y pl). Lectura para `authenticated`.
+- **`question_keys`** (**privada**): `correct_position` y la explicación (es y pl). RLS activada, sin políticas y sin ningún permiso para clientes: solo la lee `get_culture_results`.
+- **La respuesta** de una pregunta de opción múltiple se guarda en `question_answers.answer` como el número de la opción (`"1"` a `"4"`). `submit_answer` (error `invalid_option`) y un guarda de la base comprueban que sea una opción de esa pregunta.
+- **Selección de las 5 preguntas** (`private.pick_questions`): parejas internacionales alternan los países de ambas personas; nacionales usan solo su país; si a esos países les faltan preguntas, se completa con otros. Se evitan las 20 más recientes de ese juego. Agregar un país es agregar preguntas con su `country_code`.
+- **`get_culture_results(session_id)`** devuelve `{questions: [{position, correct_position, explanation_es, explanation_pl, correct_user_ids}], correct_total, answers_total}` solo de las preguntas ya resueltas para quien la llama: en asíncrono, las que ya respondió; en simultáneo, las rondas cerradas o pasadas; con la partida completada, todas. Es de solo lectura y sirve también a parejas archivadas.
+- **XP:** 20 por persona al completar, igual que "Preguntas de pareja". No hay XP por acierto; el resultado compartido ("acertaron X de Y") es informativo.
+- Una pareja puede tener abiertas a la vez una partida de cada juego.
+- `guard_game_session_update` (0007) solo permitía completar partidas de `couple-questions`; 0008 lo generaliza a todos los juegos.

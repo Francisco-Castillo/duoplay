@@ -96,8 +96,8 @@ begin
   v_report := v_report || pg_temp.expect('anon no lee las tablas de partidas',
     pg_temp.q('anon', null, 'select count(*)::text from public.question_bank') || pg_temp.q('anon', null, 'select count(*)::text from public.game_sessions'),
     '^(ERR:42501:permission denied for table [a-z_]+){2}$') || E'\n';
-  v_report := v_report || pg_temp.expect('el banco de preguntas es legible con sesión (24 del seed)',
-    pg_temp.q('authenticated', v_c, 'select count(*)::text from public.question_bank'), '^24$') || E'\n';
+  v_report := v_report || pg_temp.expect('el banco de preguntas es legible con sesión (24 de pareja del seed)',
+    pg_temp.q('authenticated', v_c, 'select count(*)::text from public.question_bank where game_type = ''couple-questions'''), '^24$') || E'\n';
 
   -- ==========================================================================================
   v_report := v_report || E'\n[3] start_game_session\n';
@@ -269,7 +269,7 @@ begin
   v_report := v_report || pg_temp.expect('get_progress sigue ejecutable solo por authenticated',
     (select has_function_privilege('authenticated', 'public.get_progress()', 'EXECUTE')::text || has_function_privilege('anon', 'public.get_progress()', 'EXECUTE')::text), '^truefalse$') || E'\n';
   v_report := v_report || pg_temp.expect('el banco tiene 24 preguntas activas con texto en es y pl',
-    (select count(*)::text from public.question_bank where is_active and text_es <> '' and text_pl <> ''), '^24$') || E'\n';
+    (select count(*)::text from public.question_bank where game_type = 'couple-questions' and is_active and text_es <> '' and text_pl <> ''), '^24$') || E'\n';
 
   raise exception E'RESULTADO OK: todas las pruebas pasaron (los datos de prueba se revirtieron; este error es intencional).\n%', v_report;
 end
