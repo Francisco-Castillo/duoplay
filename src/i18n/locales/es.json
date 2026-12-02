@@ -491,6 +491,25 @@
       "timezoneInvalid": "La zona horaria no es válida.",
       "invalidData": "Algún dato no es válido. Revisar el formulario.",
       "saveFailed": "No se pudieron guardar los cambios."
+    },
+    "delete": {
+      "title": "Eliminar cuenta",
+      "intro": "Se puede eliminar la cuenta de forma permanente. No se puede deshacer.",
+      "open": "Eliminar mi cuenta",
+      "effects": {
+        "couple": "Si hay una pareja, se archiva: la otra persona queda libre y conserva el historial compartido.",
+        "profile": "El perfil se anonimiza (sin nombre, avatar ni país) y el correo queda libre. Las respuestas compartidas se conservan sin identificar a nadie.",
+        "irreversible": "Esta acción es irreversible."
+      },
+      "confirmLabel": "Para confirmar, escribir el correo de la cuenta: {email}",
+      "submit": "Eliminar definitivamente",
+      "deleting": "Eliminando…",
+      "cancel": "Cancelar",
+      "done": "La cuenta se eliminó.",
+      "errors": {
+        "generic": "No se pudo eliminar la cuenta. Intentar de nuevo.",
+        "notAuthenticated": "La sesión no es válida. Volver a iniciar sesión e intentar de nuevo."
+      }
     }
   },
   "couple": {

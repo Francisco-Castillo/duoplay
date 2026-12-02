@@ -51,6 +51,12 @@ export async function signOut(client = getClient()) {
   if (error) throw new AuthError(error);
 }
 
+// Solo borra la sesión de este navegador, sin llamar al servidor: sirve cuando la cuenta ya no existe.
+export async function signOutLocal(client = getClient()) {
+  const { error } = await client.auth.signOut({ scope: 'local' });
+  if (error) throw new AuthError(error);
+}
+
 export async function resendConfirmation({ email, redirectTo = buildRedirectUrl() }, client = getClient()) {
   return unwrap(await client.auth.resend({ type: 'signup', email, options: { emailRedirectTo: redirectTo } }));
 }

@@ -265,3 +265,50 @@
   resize: vertical;
   line-height: 1.5;
 }
+
+/* Zona de riesgo del perfil */
+.danger-zone {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-5);
+  padding: var(--space-4);
+  border: 1px solid rgb(255 138 154 / 0.35);
+  border-radius: var(--radius-lg);
+  background: var(--danger-soft);
+}
+
+.danger-zone__title {
+  margin: 0;
+  font-size: var(--text-lg);
+  color: var(--danger);
+}
+
+.danger-zone__text,
+.danger-zone__list {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.danger-zone__list {
+  padding-left: var(--space-5);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.button--danger,
+.button--danger-ghost {
+  min-height: 2.75rem;
+  border-radius: var(--radius-pill);
+}
+
+.button--danger {
+  color: #1a0a0d;
+  background: var(--danger);
+}
+
+.button--danger-ghost {
+  color: var(--danger);
+  background: transparent;
+  border: 1px solid rgb(255 138 154 / 0.5);
+}

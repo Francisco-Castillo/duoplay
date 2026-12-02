@@ -491,6 +491,25 @@
       "timezoneInvalid": "Strefa czasowa jest nieprawidłowa.",
       "invalidData": "Któreś dane są nieprawidłowe. Sprawdź formularz.",
       "saveFailed": "Nie udało się zapisać zmian."
+    },
+    "delete": {
+      "title": "Usuń konto",
+      "intro": "Konto można usunąć na stałe. Tej operacji nie można cofnąć.",
+      "open": "Usuń moje konto",
+      "effects": {
+        "couple": "Jeśli jesteś w parze, zostanie zarchiwizowana: druga osoba będzie wolna i zachowa wspólną historię.",
+        "profile": "Profil zostanie zanonimizowany (bez imienia, awatara i kraju), a adres e-mail zostanie zwolniony. Wspólne odpowiedzi zostają bez identyfikowania kogokolwiek.",
+        "irreversible": "Tej operacji nie można cofnąć."
+      },
+      "confirmLabel": "Aby potwierdzić, wpisz adres e-mail konta: {email}",
+      "submit": "Usuń na stałe",
+      "deleting": "Usuwanie…",
+      "cancel": "Anuluj",
+      "done": "Konto zostało usunięte.",
+      "errors": {
+        "generic": "Nie udało się usunąć konta. Spróbuj ponownie.",
+        "notAuthenticated": "Sesja jest nieprawidłowa. Zaloguj się ponownie i spróbuj jeszcze raz."
+      }
     }
   },
   "couple": {

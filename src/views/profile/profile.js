@@ -11,6 +11,7 @@ import { createAvatarPicker } from '../../ui/avatar-picker.js';
 import { createField, createSelectField } from '../../ui/form-field.js';
 import { createSubmitButton, setBusy } from '../../ui/form-helpers.js';
 import { createNotice } from '../../ui/notice.js';
+import { createDeleteAccountSection } from './delete-account.js';
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -27,7 +28,7 @@ function supportedTimezones() {
   return typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('timeZone') : [];
 }
 
-export function render({ t, locale, session, navigate, consumeNotice, onProfileSaved }) {
+export function render({ t, locale, session, navigate, setNotice, consumeNotice, onProfileSaved }) {
   const view = element('div', 'profile');
   const title = element('h1', 'page-title', t('profile.title'));
   title.tabIndex = -1;
@@ -43,7 +44,7 @@ export function render({ t, locale, session, navigate, consumeNotice, onProfileS
   Promise.all([fetchMyProfile(session.userId), fetchLanguages(), fetchCountries()])
     .then(([profile, languages, countries]) => {
       if (!profile) throw new Error('Perfil inexistente');
-      body.replaceChildren(...buildContent({ t, locale, session, navigate, onProfileSaved, profile, languages, countries }));
+      body.replaceChildren(...buildContent({ t, locale, session, navigate, setNotice, onProfileSaved, profile, languages, countries }));
     })
     .catch((error) => {
       console.error(error);
@@ -69,7 +70,7 @@ function createLogoutButton({ t, navigate }) {
   return button;
 }
 
-function buildContent({ t, locale, session, navigate, onProfileSaved, profile: initialProfile, languages, countries }) {
+function buildContent({ t, locale, session, navigate, setNotice, onProfileSaved, profile: initialProfile, languages, countries }) {
   let profile = initialProfile;
   const names = createNameFormatter(locale);
 
@@ -165,5 +166,5 @@ function buildContent({ t, locale, session, navigate, onProfileSaved, profile: i
     }
   });
 
-  return [incomplete, card, form, createLogoutButton({ t, navigate })];
+  return [incomplete, card, form, createLogoutButton({ t, navigate }), createDeleteAccountSection({ t, session, navigate, setNotice })];
 }

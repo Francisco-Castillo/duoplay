@@ -17,6 +17,8 @@
   --warn: #ffd28a;
   --warn-soft: rgb(255 210 138 / 0.12);
   --ok: #7fe0b0;
+  --danger: #ff8a9a;
+  --danger-soft: rgb(255 138 154 / 0.12);
 
   --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
   --text-sm: 0.875rem;
