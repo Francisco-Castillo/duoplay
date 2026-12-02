@@ -3,7 +3,7 @@
 
 import { coupleErrorKey } from './couple-errors.js';
 
-export const GAME_PHASE = { NONE: 'none', ANSWERING: 'answering', WAITING: 'waiting', COMPLETED: 'completed', ABANDONED: 'abandoned' };
+export const GAME_PHASE = { NONE: 'none', ANSWERING: 'answering', WAITING: 'waiting', LIVE: 'live', COMPLETED: 'completed', ABANDONED: 'abandoned' };
 
 export const MAX_ANSWER_LENGTH = 500;
 // Solo para mostrarlo: la recompensa real la otorga el servidor al completar la partida.
@@ -16,6 +16,10 @@ const ERROR_KEYS = {
   already_answered: 'games.errors.alreadyAnswered',
   invalid_answer: 'games.errors.invalidAnswer',
   no_questions_available: 'games.errors.noQuestions',
+  round_not_closed: 'games.errors.roundNotClosed',
+  round_closed: 'games.errors.roundClosed',
+  wrong_round: 'games.errors.wrongRound',
+  invalid_time_limit: 'games.errors.invalidTimeLimit',
 };
 
 export function pickContentLanguage(locale) {
@@ -47,6 +51,7 @@ export function describeSession(session, { userId, locale }) {
   let phase;
   if (session.status === 'completed') phase = GAME_PHASE.COMPLETED;
   else if (session.status === 'abandoned') phase = GAME_PHASE.ABANDONED;
+  else if (session.mode === 'simultaneous') phase = GAME_PHASE.LIVE;
   else phase = next ? GAME_PHASE.ANSWERING : GAME_PHASE.WAITING;
 
   const xp = (session.game_participants ?? []).find((participant) => participant.user_id === userId)?.xp_awarded ?? 0;

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { GAME_PHASE, MAX_ANSWER_LENGTH, canStartSession, describeSession, gameErrorKey, pickContentLanguage, validateAnswer } from '../src/services/game-state.js';
 import { SupabaseUnavailableError } from '../src/core/supabase-client.js';
-import { GAME_COUPLE_QUESTIONS, GameError, abandonSession, fetchLatestSession, startQuestionsGame, submitAnswer } from '../src/data/games.repo.js';
+import { GAME_COUPLE_QUESTIONS, GameError, abandonSession, fetchLatestSession, fetchServerTime, markReady, startQuestionsGame, submitAnswer } from '../src/data/games.repo.js';
 
 const me = 'u-me';
 const other = 'u-other';
@@ -87,12 +87,17 @@ function fakeClient({ rpcResult = { data: null, error: null }, selectResult = { 
 
 test('games.repo: las operaciones llaman a las funciones del servidor sin enviar identidad', async () => {
   const client = fakeClient({ rpcResult: { data: { status: 'in_progress' }, error: null } });
-  await startQuestionsGame(client);
+  await startQuestionsGame({}, client);
+  await startQuestionsGame({ mode: 'simultaneous', timeLimitSeconds: 60 }, client);
+  await markReady('s1', client);
+  await fetchServerTime(client);
   await submitAnswer({ sessionId: 's1', position: 2, answer: 'hola' }, client);
   await abandonSession('s1', client);
-  assert.deepEqual(client.calls.map((call) => call.rpc), ['start_game_session', 'submit_answer', 'abandon_game_session']);
+  assert.deepEqual(client.calls.map((call) => call.rpc), ['start_game_session', 'start_game_session', 'mark_ready', 'get_server_time', 'submit_answer', 'abandon_game_session']);
   assert.deepEqual(client.calls[0].args, { p_game_type: GAME_COUPLE_QUESTIONS, p_mode: 'async' });
-  assert.deepEqual(client.calls[1].args, { p_session_id: 's1', p_position: 2, p_answer: 'hola' });
+  assert.deepEqual(client.calls[1].args, { p_game_type: GAME_COUPLE_QUESTIONS, p_mode: 'simultaneous', p_time_limit_seconds: 60 });
+  assert.deepEqual(client.calls[2].args, { p_session_id: 's1' });
+  assert.deepEqual(client.calls[4].args, { p_session_id: 's1', p_position: 2, p_answer: 'hola' });
   assert.ok(client.calls.every((call) => !JSON.stringify(call.args ?? {}).match(/user|uid|created_by|xp/i)));
 });
 
@@ -100,7 +105,7 @@ test('games.repo: errores de negocio llegan como GameError con el código establ
   const client = fakeClient({ rpcResult: { data: null, error: { code: 'P0001', message: 'already_answered' } } });
   await assert.rejects(() => submitAnswer({ sessionId: 's1', position: 1, answer: 'x' }, client), (error) => error instanceof GameError && error.reason === 'already_answered');
   const technical = fakeClient({ rpcResult: { data: null, error: { code: '42501', message: 'permission denied for function x' } } });
-  await assert.rejects(() => startQuestionsGame(technical), (error) => error.reason === null);
+  await assert.rejects(() => startQuestionsGame({}, technical), (error) => error.reason === null);
 });
 
 test('games.repo: la lectura filtra por pareja y juego, pide columnas explícitas y devuelve la más reciente', async () => {

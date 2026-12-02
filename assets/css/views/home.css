@@ -387,3 +387,27 @@
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
+
+/* Partida simultánea: encabezado de ronda y cuenta regresiva. */
+.round-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.round-header__round {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.round-header__timer {
+  font-size: var(--text-lg);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--solo);
+}
+
+.round-header__timer--urgent {
+  color: var(--warn);
+}

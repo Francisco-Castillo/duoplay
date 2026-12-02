@@ -28,7 +28,8 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `src/views/*` | Una pantalla por ruta. Contrato: `render({ t })` devuelve un nodo DOM |
 | `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, reto del día, progreso individual y compartido, y resumen del juego). Muestra el reto del día y el XP real (individual y de la pareja) que calcula el servidor |
 | `src/views/challenges/` | `/challenges`: reto del día, completarlo y ver el estado de ambos. La tarjeta del reto vive en `src/ui/challenge-card.js` |
-| `src/views/games/` | `/games`: "Preguntas de pareja" (empezar, responder, ver las respuestas de la otra persona, abandonar). Una sola pantalla con estados, sin parámetros de ruta |
+| `src/views/games/` | `/games`: "Preguntas de pareja" (empezar, responder, ver las respuestas de la otra persona, abandonar). Una sola pantalla con estados, sin parámetros de ruta. Partes en `actions.js`, `question-cards.js`, `live-view.js` (modo simultáneo) y `dom.js` |
+| `src/data/games.realtime.js`, `src/services/live-state.js` | Modo simultáneo: suscripción Realtime (aviso → releer, con respaldo periódico) y estado de la ronda en vivo (fase, cuenta regresiva, desfase con el reloj del servidor; puro, el reloj entra como parámetro) |
 | `src/data/games.repo.js`, `src/services/game-state.js` | Lectura de la partida más reciente y RPC; fase de la partida, validación de la respuesta y errores a claves i18n (puro) |
 | `src/data/challenges.repo.js`, `src/services/challenge-state.js` | RPC de retos y progreso; estado, idioma del contenido y errores a claves i18n (puro) |
 | `src/services/couple-state-loader.js`, `dashboard-state.js`, `level-progress.js` | Lectura compartida de perfil + pareja vigente; qué mostrar en el dashboard; nivel a partir del XP (100 XP por nivel, regla provisoria) |

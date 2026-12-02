@@ -1,23 +1,16 @@
-import { abandonSession, fetchLatestSession, startQuestionsGame, submitAnswer } from '../../data/games.repo.js';
+import { fetchLatestSession, fetchServerTime, startQuestionsGame } from '../../data/games.repo.js';
+import { subscribeToCoupleGames } from '../../data/games.realtime.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { COUPLE_STATUS } from '../../services/couple-status.js';
-import { GAME_PHASE, GAME_REWARD_XP, MAX_ANSWER_LENGTH, canStartSession, describeSession, gameErrorKey, validateAnswer } from '../../services/game-state.js';
-import { createTextareaField } from '../../ui/form-field.js';
-import { createSubmitButton, setBusy } from '../../ui/form-helpers.js';
+import { GAME_PHASE, GAME_REWARD_XP, canStartSession, describeSession, gameErrorKey } from '../../services/game-state.js';
+import { DEFAULT_TIME_LIMIT_SECONDS, TIME_LIMIT_OPTIONS, computeServerOffsetMs, isLiveSession } from '../../services/live-state.js';
+import { createSelectField } from '../../ui/form-field.js';
+import { setBusy } from '../../ui/form-helpers.js';
 import { createNotice } from '../../ui/notice.js';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-
-function button(label, className = 'button button--block') {
-  const node = element('button', className, label);
-  node.type = 'button';
-  return node;
-}
+import { buildAbandon } from './actions.js';
+import { button, element } from './dom.js';
+import { buildLive } from './live-view.js';
+import { buildAnswerForm, buildAnsweredCard } from './question-cards.js';
 
 export function render(context) {
   const { t } = context;
@@ -41,10 +34,11 @@ async function load({ context, view, body }) {
       body.replaceChildren(buildNeedsCouple(t));
       return;
     }
-    const [partner, latest] = await Promise.all([loadPartnerProfile(current.partnerId), fetchLatestSession(current.couple.id)]);
+    const partner = await loadPartnerProfile(current.partnerId);
     if (!view.isConnected) return;
-    const game = { context, body, view, couple: current.couple, partnerName: partner?.display_name ?? t('games.partnerFallback') };
-    draw(game, latest);
+    const game = createGame({ context, view, body, couple: current.couple, partnerName: partner?.display_name ?? t('games.partnerFallback') });
+    await game.refresh();
+    startLiveUpdates(game);
   } catch (error) {
     console.error(error);
     if (!view.isConnected) return;
@@ -60,16 +54,77 @@ function buildNeedsCouple(t) {
   return wrap;
 }
 
-// Vuelve a leer la partida y la dibuja; `noticeKey` es un aviso de éxito opcional.
-async function refresh(game, noticeKey) {
+// Estado compartido de la pantalla. `refresh` vuelve a leer y a dibujar; un aviso en vivo o una acción lo invocan.
+function createGame({ context, view, body, couple, partnerName }) {
+  const game = {
+    context, view, body, couple, partnerName,
+    drafts: new Map(),         // borradores de respuesta: un nuevo dibujo no debe borrar lo que se está escribiendo
+    serverOffsetMs: 0,         // hora del servidor ≈ Date.now() + serverOffsetMs
+    signature: null,           // última lectura dibujada: si no cambió, no se vuelve a dibujar
+    sequence: 0,               // descarta lecturas viejas que llegan tarde
+    live: { tick: () => {}, closesAtMs: null, refreshedFor: null },
+    stop: () => {},
+  };
+  game.refresh = (noticeKey = null, { force = false } = {}) => refresh(game, noticeKey, force);
+  return game;
+}
+
+async function refresh(game, noticeKey, force) {
+  if (!game.view.isConnected) {
+    game.stop();
+    return;
+  }
+  const sequence = ++game.sequence;
   try {
-    const latest = await fetchLatestSession(game.couple.id);
-    if (!game.view.isConnected) return;
+    const [latest, serverTime] = await Promise.all([fetchLatestSession(game.couple.id), fetchServerTime().catch(() => null)]);
+    if (sequence !== game.sequence || !game.view.isConnected) return;
+    if (serverTime) game.serverOffsetMs = computeServerOffsetMs(serverTime);
+    const signature = JSON.stringify(latest);
+    if (!noticeKey && !force && signature === game.signature) return;
+    game.signature = signature;
+
+    const typing = document.activeElement?.id === 'answer-text';
     draw(game, latest, noticeKey);
+    if (typing) {
+      const input = game.body.querySelector('#answer-text');
+      input?.focus();
+      input?.setSelectionRange(input.value.length, input.value.length);
+    }
   } catch (error) {
     console.error(error);
+    if (sequence !== game.sequence || !game.view.isConnected) return;
     game.body.replaceChildren(createNotice(game.context.t(gameErrorKey(error)), 'warn'));
+    game.signature = null;
   }
+}
+
+// Avisos en vivo (Realtime, con lectura periódica de respaldo) y cuenta regresiva de la ronda. Todo se libera
+// cuando la pantalla deja de estar en el documento.
+function startLiveUpdates(game) {
+  let unsubscribe = () => {};
+  try {
+    unsubscribe = subscribeToCoupleGames(game.couple.id, () => game.refresh());
+  } catch (error) {
+    console.error(error);
+  }
+  const ticker = setInterval(() => {
+    if (!game.view.isConnected) {
+      game.stop();
+      return;
+    }
+    game.live.tick();
+    const { closesAtMs, refreshedFor } = game.live;
+    // Al cerrar la ronda por tiempo, el servidor empieza a mostrar las respuestas: hay que volver a leer.
+    if (closesAtMs !== null && Date.now() + game.serverOffsetMs >= closesAtMs && refreshedFor !== closesAtMs) {
+      game.live.refreshedFor = closesAtMs;
+      game.refresh(null, { force: true });
+    }
+  }, 250);
+  game.stop = () => {
+    clearInterval(ticker);
+    unsubscribe();
+    game.stop = () => {};
+  };
 }
 
 function draw(game, session, noticeKey) {
@@ -86,17 +141,28 @@ function draw(game, session, noticeKey) {
   const children = [];
   if (noticeKey) children.push(createNotice(t(noticeKey, { xp: info.xp }), 'ok'));
   children.push(intro);
+  game.live = { tick: () => {}, closesAtMs: null, refreshedFor: game.live.refreshedFor };
+
+  if (isLiveSession(session)) {
+    const live = buildLive({ game, session });
+    game.live = { tick: live.tick, closesAtMs: live.closesAtMs, refreshedFor: game.live.refreshedFor };
+    body.replaceChildren(...children, ...live.nodes);
+    return;
+  }
 
   if (info.phase === GAME_PHASE.COMPLETED) children.push(createNotice(t('games.status.completed', { xp: info.xp }), 'ok'));
   if (info.phase === GAME_PHASE.ABANDONED) children.push(createNotice(t('games.status.abandoned'), 'info'));
   if (info.phase === GAME_PHASE.WAITING) children.push(createNotice(t('games.status.waiting', { name: partnerName }), 'info'));
   if (info.phase === GAME_PHASE.ANSWERING) children.push(element('p', 'couple-meta', t('games.progress', { done: info.answeredByMe, total: info.total })));
 
-  const showQuestions = info.phase === GAME_PHASE.COMPLETED || info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING;
+  const showQuestions = [GAME_PHASE.COMPLETED, GAME_PHASE.ANSWERING, GAME_PHASE.WAITING].includes(info.phase);
   if (showQuestions) {
     for (const question of info.questions) {
-      if (question.mine !== null || info.phase === GAME_PHASE.COMPLETED) children.push(buildAnsweredCard({ t, question, partnerName }));
-      else if (question.position === info.nextPosition) children.push(buildAnswerForm({ game, info, question }));
+      if (question.mine !== null || info.phase === GAME_PHASE.COMPLETED) {
+        children.push(buildAnsweredCard({ t, question, partnerName, missingKey: info.phase === GAME_PHASE.COMPLETED ? 'games.live.noAnswerTimeout' : 'games.answer.notYet' }));
+      } else if (question.position === info.nextPosition) {
+        children.push(buildAnswerForm({ game, sessionId: info.sessionId, question }));
+      }
     }
   }
 
@@ -106,104 +172,45 @@ function draw(game, session, noticeKey) {
   body.replaceChildren(...children);
 }
 
-function buildAnsweredCard({ t, question, partnerName }) {
-  const card = element('article', 'question-card');
-  card.append(element('p', 'question-card__position', t('games.questionNumber', { number: question.position })), element('h3', 'question-card__text', question.text));
-  const mine = element('div', 'answer answer--solo');
-  mine.append(element('p', 'answer__author', t('games.answer.yours')), element('p', 'answer__text', question.mine ?? t('games.answer.noneYours')));
-  const theirs = element('div', 'answer answer--shared');
-  theirs.append(element('p', 'answer__author', t('games.answer.theirs', { name: partnerName })), element('p', 'answer__text', question.partner ?? t('games.answer.notYet', { name: partnerName })));
-  if (question.partner === null) theirs.classList.add('answer--empty');
-  card.append(mine, theirs);
-  return card;
-}
-
-function buildAnswerForm({ game, info, question }) {
-  const { t } = game.context;
-  const card = element('form', 'question-card question-card--current');
-  card.noValidate = true;
-  card.append(element('p', 'question-card__position', t('games.questionNumber', { number: question.position })), element('h3', 'question-card__text', question.text));
-
-  const field = createTextareaField({ id: 'answer-text', label: t('games.answer.label'), hint: t('games.answer.hint', { max: MAX_ANSWER_LENGTH }), maxLength: MAX_ANSWER_LENGTH });
-  const feedback = element('div', 'form__feedback');
-  const label = t('games.answer.submit');
-  const submit = createSubmitButton(label);
-  card.append(field.element, feedback, submit);
-
-  card.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    feedback.replaceChildren();
-    const errorKey = validateAnswer(field.input.value);
-    if (errorKey) {
-      field.setError(t(errorKey));
-      return;
-    }
-    field.setError(null);
-    setBusy(submit, true, label, t('games.answer.submitting'));
-    try {
-      const result = await submitAnswer({ sessionId: info.sessionId, position: question.position, answer: field.input.value.trim() });
-      await refresh(game, result.status === 'completed' ? 'games.completedNotice' : null);
-    } catch (error) {
-      console.error(error);
-      feedback.replaceChildren(createNotice(t(gameErrorKey(error)), 'warn'));
-      setBusy(submit, false, label, t('games.answer.submitting'));
-      if (['session_not_open', 'no_active_couple', 'already_answered'].includes(error.reason)) await refresh(game);
-    }
-  });
-  return card;
-}
-
+// Dos formas de jugar: a su ritmo (asíncrono) o juntos ahora (simultáneo, con sala de espera y límite de tiempo).
 function buildStart({ game, feedback, info }) {
   const { t } = game.context;
-  const label = t(info.phase === GAME_PHASE.NONE ? 'games.start' : 'games.startAnother');
-  const start = button(label);
-  start.addEventListener('click', async () => {
-    feedback.replaceChildren();
-    setBusy(start, true, label, t('games.starting'));
-    try {
-      await startQuestionsGame();
-      await refresh(game);
-    } catch (error) {
-      console.error(error);
-      feedback.replaceChildren(createNotice(t(gameErrorKey(error)), 'warn'));
-      setBusy(start, false, label, t('games.starting'));
-      if (error.reason === 'session_in_progress') await refresh(game);
-    }
+  const wrap = element('div', 'games__body');
+
+  const asyncLabel = t(info.phase === GAME_PHASE.NONE ? 'games.start' : 'games.startAnother');
+  const asyncButton = button(asyncLabel);
+  asyncButton.addEventListener('click', () => start({ game, feedback, button: asyncButton, label: asyncLabel, options: { mode: 'async' } }));
+
+  const live = element('section', 'games-panel');
+  live.append(element('h2', 'games-panel__title', t('games.live.startTitle')), element('p', 'games-panel__text', t('games.live.startText')));
+  const limit = createSelectField({
+    id: 'live-time-limit', label: t('games.live.limitLabel'), hint: t('games.live.limitHint'),
+    options: TIME_LIMIT_OPTIONS.map((seconds) => ({ value: seconds === null ? '' : String(seconds), label: seconds === null ? t('games.live.limit.none') : t(`games.live.limit.${seconds}`) })),
+    value: String(DEFAULT_TIME_LIMIT_SECONDS),
   });
-  return start;
+  const liveLabel = t('games.live.invite');
+  const liveButton = button(liveLabel);
+  liveButton.addEventListener('click', () => {
+    const seconds = limit.select.value === '' ? null : Number(limit.select.value);
+    return start({ game, feedback, button: liveButton, label: liveLabel, options: { mode: 'simultaneous', timeLimitSeconds: seconds } });
+  });
+  live.append(limit.element, liveButton);
+
+  wrap.append(asyncButton, live);
+  return wrap;
 }
 
-function buildAbandon({ game, feedback, sessionId }) {
+async function start({ game, feedback, button: trigger, label, options }) {
   const { t } = game.context;
-  const box = element('div', 'couple-confirm');
-  const abandon = button(t('games.abandon'), 'button button--block button--ghost');
-  const restore = () => { box.replaceChildren(); abandon.hidden = false; };
-  abandon.addEventListener('click', () => {
-    abandon.hidden = true;
-    const question = element('p', 'couple-meta', t('games.abandonConfirm'));
-    question.setAttribute('role', 'alert');
-    const row = element('div', 'couple-confirm__buttons');
-    const keep = button(t('games.abandonNo'), 'button button--ghost');
-    const confirm = button(t('games.abandonYes'), 'button');
-    keep.addEventListener('click', restore);
-    confirm.addEventListener('click', async () => {
-      setBusy(confirm, true, t('games.abandonYes'), t('games.abandoning'));
-      keep.disabled = true;
-      try {
-        await abandonSession(sessionId);
-        await refresh(game, 'games.abandonedNotice');
-      } catch (error) {
-        console.error(error);
-        feedback.replaceChildren(createNotice(t(gameErrorKey(error)), 'warn'));
-        restore();
-        if (error.reason === 'session_not_open') await refresh(game);
-      }
-    });
-    row.append(keep, confirm);
-    box.replaceChildren(question, row);
-    keep.focus();
-  });
-  const wrap = element('div', 'games__body');
-  wrap.append(abandon, box);
-  return wrap;
+  feedback.replaceChildren();
+  setBusy(trigger, true, label, t('games.starting'));
+  try {
+    await startQuestionsGame(options);
+    await game.refresh();
+  } catch (error) {
+    console.error(error);
+    feedback.replaceChildren(createNotice(t(gameErrorKey(error)), 'warn'));
+    setBusy(trigger, false, label, t('games.starting'));
+    if (error.reason === 'session_in_progress') await game.refresh();
+  }
 }

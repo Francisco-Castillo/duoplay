@@ -15,10 +15,10 @@ export class GameError extends Error {
   }
 }
 
-const SESSION_COLUMNS = `id, status, mode, created_at, ended_at,
+const SESSION_COLUMNS = `id, status, mode, created_at, ended_at, time_limit_seconds, started_at, current_round, round_deadline,
   session_questions(position, question_id, question_bank(text_es, text_pl)),
   question_answers(position, user_id, answer, answered_at),
-  game_participants(user_id, xp_awarded)`;
+  game_participants(user_id, xp_awarded, ready_for)`;
 
 function unwrap({ data, error }, action) {
   if (error) throw new GameError(`Error en ${action}: ${error.message}`, error);
@@ -36,8 +36,22 @@ export async function fetchLatestSession(coupleId, client = getClient()) {
   return rows?.[0] ?? null;
 }
 
-export async function startQuestionsGame(client = getClient()) {
-  return unwrap(await client.rpc('start_game_session', { p_game_type: GAME_COUPLE_QUESTIONS, p_mode: 'async' }), 'start_game_session');
+// mode: 'async' (a su ritmo) o 'simultaneous' (juntos ahora, con sala de espera). timeLimitSeconds solo aplica
+// al simultáneo; null = sin límite.
+export async function startQuestionsGame({ mode = 'async', timeLimitSeconds = null } = {}, client = getClient()) {
+  const args = { p_game_type: GAME_COUPLE_QUESTIONS, p_mode: mode };
+  if (timeLimitSeconds !== null) args.p_time_limit_seconds = timeLimitSeconds;
+  return unwrap(await client.rpc('start_game_session', args), 'start_game_session');
+}
+
+// "Estoy lista" en la sala de espera o "continuar" tras una ronda cerrada (partida simultánea).
+export async function markReady(sessionId, client = getClient()) {
+  return unwrap(await client.rpc('mark_ready', { p_session_id: sessionId }), 'mark_ready');
+}
+
+// Hora del servidor (ISO), para que la cuenta regresiva no dependa del reloj del dispositivo.
+export async function fetchServerTime(client = getClient()) {
+  return unwrap(await client.rpc('get_server_time'), 'get_server_time');
 }
 
 export async function submitAnswer({ sessionId, position, answer }, client = getClient()) {

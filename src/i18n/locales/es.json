@@ -89,7 +89,11 @@
       "waiting": "Ya respondiste todo. Falta la otra persona, sin apuro.",
       "completed": "La última partida está completa. ¿Jugamos otra?",
       "start": "Jugar",
-      "continue": "Continuar"
+      "continue": "Continuar",
+      "invited": "Tu pareja te invitó a jugar ahora.",
+      "waitingJoin": "Esperando a que la otra persona se una a la partida.",
+      "liveOn": "Hay una partida en vivo en curso.",
+      "join": "Unirme"
     }
   },
   "challenges": {
@@ -135,7 +139,7 @@
     },
     "questions": {
       "title": "Preguntas de pareja",
-      "text": "Cinco preguntas para conocerse mejor. Cada uno responde cuando puede, sin apuro. La respuesta de la otra persona se ve después de responder la misma pregunta. Al completar la partida, cada uno suma {xp} XP."
+      "text": "Cinco preguntas para conocerse mejor. A su ritmo: cada uno responde cuando puede y ve la respuesta de la otra persona después de responder la misma pregunta. O juntos ahora: pregunta por pregunta, al mismo tiempo. Al completar la partida, cada uno suma {xp} XP."
     },
     "progress": "Respondiste {done} de {total} preguntas.",
     "questionNumber": "Pregunta {number}",
@@ -159,8 +163,8 @@
     },
     "completedNotice": "¡Partida completa! Ya pueden ver todas las respuestas.",
     "abandonedNotice": "Partida abandonada. Pueden empezar otra cuando quieran.",
-    "start": "Empezar una partida",
-    "startAnother": "Jugar otra partida",
+    "start": "Empezar una partida a su ritmo",
+    "startAnother": "Otra partida a su ritmo",
     "starting": "Preparando…",
     "abandon": "Abandonar la partida",
     "abandonConfirm": "La partida se cerrará para los dos y no sumará XP. ¿Abandonar?",
@@ -174,7 +178,51 @@
       "sessionNotOpen": "Esta partida ya terminó. Se actualizó la pantalla.",
       "alreadyAnswered": "Esta pregunta ya fue respondida.",
       "invalidAnswer": "La respuesta debe tener entre 1 y 500 caracteres.",
-      "noQuestions": "Por ahora no hay preguntas disponibles."
+      "noQuestions": "Por ahora no hay preguntas disponibles.",
+      "roundNotClosed": "La ronda todavía no terminó. Falta una respuesta o que se acabe el tiempo.",
+      "roundClosed": "La ronda ya cerró: no se puede responder.",
+      "wrongRound": "Esa pregunta no es la de la ronda actual. Se actualizó la pantalla.",
+      "invalidTimeLimit": "El límite de tiempo no es válido."
+    },
+    "live": {
+      "startTitle": "Jugar juntos ahora",
+      "startText": "Invitan a la otra persona y juegan pregunta por pregunta, al mismo tiempo. Las respuestas se muestran cuando cierra cada ronda.",
+      "limitLabel": "Tiempo por pregunta",
+      "limitHint": "Si se acaba el tiempo, la pregunta sin responder se salta, sin penalización.",
+      "limit": {
+        "none": "Sin límite",
+        "30": "30 segundos",
+        "60": "1 minuto",
+        "120": "2 minutos",
+        "300": "5 minutos"
+      },
+      "invite": "Invitar a jugar ahora",
+      "invitedTitle": "{name} te invitó a jugar ahora",
+      "invitedText": "Tiempo por pregunta: {limit}. Cuando te unas, empieza la primera ronda.",
+      "join": "Unirme",
+      "joining": "Uniéndome…",
+      "waitingJoinTitle": "Sala de espera",
+      "waitingJoin": "Esperando a {name}. Tiempo por pregunta: {limit}. Pueden tomarse el tiempo que haga falta.",
+      "cancelInvite": "Cancelar la invitación",
+      "cancelConfirm": "La sala se cerrará para los dos. ¿Cancelar?",
+      "cancelYes": "Sí, cancelar",
+      "cancelNo": "No, esperar",
+      "cancelling": "Cancelando…",
+      "cancelledNotice": "Invitación cancelada. Pueden empezar otra cuando quieran.",
+      "round": "Ronda {round} de {total}",
+      "roundTitle": "Ronda {round}",
+      "timeLeft": "Tiempo: {time}",
+      "timeUp": "Se acabó el tiempo",
+      "waitingAnswer": "Ya respondiste. Esperando la respuesta de {name}…",
+      "partnerAnswering": "{name} todavía está respondiendo…",
+      "noAnswerTimeout": "{name} no alcanzó a responder esta pregunta.",
+      "timeoutNotice": "Se acabó el tiempo en esta ronda. No pasa nada: se sigue con la próxima.",
+      "partnerContinued": "{name} ya está lista para seguir.",
+      "waitingContinue": "Esperando a que {name} termine de leer y continúe…",
+      "continue": "Continuar",
+      "finish": "Terminar la partida",
+      "continuing": "Continuando…",
+      "previousRounds": "Rondas anteriores"
     }
   },
   "about": {

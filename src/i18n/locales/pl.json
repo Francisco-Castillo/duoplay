@@ -89,7 +89,11 @@
       "waiting": "Odpowiedziałeś(-aś) na wszystko. Czekamy na drugą osobę, bez pośpiechu.",
       "completed": "Ostatnia partia jest ukończona. Zagramy jeszcze raz?",
       "start": "Graj",
-      "continue": "Kontynuuj"
+      "continue": "Kontynuuj",
+      "invited": "Twoja para zaprasza cię do gry teraz.",
+      "waitingJoin": "Czekamy, aż druga osoba dołączy do partii.",
+      "liveOn": "Trwa partia na żywo.",
+      "join": "Dołącz"
     }
   },
   "challenges": {
@@ -135,7 +139,7 @@
     },
     "questions": {
       "title": "Pytania dla pary",
-      "text": "Pięć pytań, aby lepiej się poznać. Każde z was odpowiada, kiedy może, bez pośpiechu. Odpowiedź drugiej osoby zobaczysz po odpowiedzi na to samo pytanie. Po ukończeniu partii każde z was zdobywa {xp} XP."
+      "text": "Pięć pytań, aby lepiej się poznać. We własnym tempie: każde z was odpowiada, kiedy może, a odpowiedź drugiej osoby zobaczysz po odpowiedzi na to samo pytanie. Albo razem teraz: pytanie po pytaniu, w tym samym czasie. Po ukończeniu partii każde z was zdobywa {xp} XP."
     },
     "progress": "Odpowiedzi: {done} z {total}.",
     "questionNumber": "Pytanie {number}",
@@ -159,8 +163,8 @@
     },
     "completedNotice": "Partia ukończona! Możecie zobaczyć wszystkie odpowiedzi.",
     "abandonedNotice": "Partia porzucona. Możecie zacząć nową, kiedy zechcecie.",
-    "start": "Rozpocznij partię",
-    "startAnother": "Zagraj kolejną partię",
+    "start": "Zacznij partię we własnym tempie",
+    "startAnother": "Kolejna partia we własnym tempie",
     "starting": "Przygotowywanie…",
     "abandon": "Porzuć partię",
     "abandonConfirm": "Partia zostanie zamknięta dla obojga i nie przyniesie XP. Porzucić?",
@@ -174,7 +178,51 @@
       "sessionNotOpen": "Ta partia już się zakończyła. Ekran został odświeżony.",
       "alreadyAnswered": "Na to pytanie już odpowiedziano.",
       "invalidAnswer": "Odpowiedź musi mieć od 1 do 500 znaków.",
-      "noQuestions": "Na razie nie ma dostępnych pytań."
+      "noQuestions": "Na razie nie ma dostępnych pytań.",
+      "roundNotClosed": "Runda jeszcze się nie skończyła. Brakuje odpowiedzi lub upływu czasu.",
+      "roundClosed": "Runda już się zamknęła: nie można odpowiedzieć.",
+      "wrongRound": "To pytanie nie należy do bieżącej rundy. Ekran został odświeżony.",
+      "invalidTimeLimit": "Limit czasu jest nieprawidłowy."
+    },
+    "live": {
+      "startTitle": "Zagrajcie razem teraz",
+      "startText": "Zaproście drugą osobę i grajcie pytanie po pytaniu, w tym samym czasie. Odpowiedzi pokażą się po zamknięciu każdej rundy.",
+      "limitLabel": "Czas na pytanie",
+      "limitHint": "Jeśli czas minie, pytanie bez odpowiedzi jest pomijane, bez żadnych konsekwencji.",
+      "limit": {
+        "none": "Bez limitu",
+        "30": "30 sekund",
+        "60": "1 minuta",
+        "120": "2 minuty",
+        "300": "5 minut"
+      },
+      "invite": "Zaproś do gry teraz",
+      "invitedTitle": "{name} zaprasza cię do gry teraz",
+      "invitedText": "Czas na pytanie: {limit}. Gdy dołączysz, zacznie się pierwsza runda.",
+      "join": "Dołącz",
+      "joining": "Dołączanie…",
+      "waitingJoinTitle": "Poczekalnia",
+      "waitingJoin": "Czekamy na: {name}. Czas na pytanie: {limit}. Możecie poświęcić tyle czasu, ile trzeba.",
+      "cancelInvite": "Anuluj zaproszenie",
+      "cancelConfirm": "Poczekalnia zostanie zamknięta dla obojga. Anulować?",
+      "cancelYes": "Tak, anuluj",
+      "cancelNo": "Nie, poczekaj",
+      "cancelling": "Anulowanie…",
+      "cancelledNotice": "Zaproszenie anulowane. Możecie zacząć nowe, kiedy zechcecie.",
+      "round": "Runda {round} z {total}",
+      "roundTitle": "Runda {round}",
+      "timeLeft": "Czas: {time}",
+      "timeUp": "Czas minął",
+      "waitingAnswer": "Odpowiedź wysłana. Czekamy na odpowiedź: {name}…",
+      "partnerAnswering": "{name} jeszcze odpowiada…",
+      "noAnswerTimeout": "{name} nie zdążył(a) odpowiedzieć na to pytanie.",
+      "timeoutNotice": "Czas w tej rundzie minął. Nic się nie stało: idziecie dalej.",
+      "partnerContinued": "{name} jest gotowy(-a), by iść dalej.",
+      "waitingContinue": "Czekamy, aż {name} skończy czytać i kontynuuje…",
+      "continue": "Kontynuuj",
+      "finish": "Zakończ partię",
+      "continuing": "Kontynuowanie…",
+      "previousRounds": "Poprzednie rundy"
     }
   },
   "about": {

@@ -6,6 +6,7 @@ import { coupleErrorKey } from '../../services/couple-errors.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { DASHBOARD_STATE, dashboardState } from '../../services/dashboard-state.js';
 import { GAME_PHASE, GAME_REWARD_XP, describeSession } from '../../services/game-state.js';
+import { LIVE_PHASE, describeLive, isLiveSession } from '../../services/live-state.js';
 import { levelProgress } from '../../services/level-progress.js';
 import { createAvatar } from '../../ui/avatar.js';
 import { createChallengeCard } from '../../ui/challenge-card.js';
@@ -159,13 +160,17 @@ function buildGames({ context, latestGame }) {
   const section = element('section', 'dashboard-panel dashboard-panel--shared');
   section.append(element('h2', 'dashboard-panel__title', t('dashboard.games.title')));
   const info = describeSession(latestGame, { userId: session.userId, locale });
-  const textKey = {
+  const live = isLiveSession(latestGame) ? describeLive(latestGame, { userId: session.userId, locale, nowMs: Date.now() }) : null;
+  const liveKey = live && (live.live === LIVE_PHASE.INVITED ? 'dashboard.games.invited' : live.live === LIVE_PHASE.WAITING_JOIN ? 'dashboard.games.waitingJoin' : 'dashboard.games.liveOn');
+  const textKey = liveKey || {
     [GAME_PHASE.ANSWERING]: 'dashboard.games.answering',
     [GAME_PHASE.WAITING]: 'dashboard.games.waiting',
     [GAME_PHASE.COMPLETED]: 'dashboard.games.completed',
   }[info.phase] ?? 'dashboard.games.none';
   section.append(element('p', 'dashboard-panel__text', t(textKey, { pending: info.pending, xp: GAME_REWARD_XP })));
-  const actionKey = info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING ? 'dashboard.games.continue' : 'dashboard.games.start';
+  const joining = live?.live === LIVE_PHASE.INVITED;
+  const inProgress = info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
+  const actionKey = joining ? 'dashboard.games.join' : inProgress ? 'dashboard.games.continue' : 'dashboard.games.start';
   section.append(linkButton(t(actionKey), '#/games'));
   return section;
 }
