@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <!--
+    CSP (ver docs/architecture.md#política-de-seguridad-de-contenido-csp). Debe ir antes de cualquier recurso.
+    Al actualizar supabase-js hay que cambiar la versión aquí, en la URL del <script> y su hash SRI.
+  -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js; style-src 'self'; img-src 'self'; connect-src 'self' https://*.supabase.co wss://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#0b1020">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>DuoPlay</title>
+  <link rel="icon" type="image/svg+xml" href="assets/icons/favicon.svg">
+  <link rel="stylesheet" href="assets/css/tokens.css">
+  <link rel="stylesheet" href="assets/css/base.css">
+  <link rel="stylesheet" href="assets/css/components.css">
+  <link rel="stylesheet" href="assets/css/views/home.css">
+  <!-- supabase-js 2.120.0 (build UMD) fijado con SRI. Si falla, la app sigue funcionando y lo avisa. -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"
+          integrity="sha384-52qrr4g2otI6DO3GY9aVkrMvpcIQmZsUFXzMF3SqV/x7cWDxfdXmNBaNj1lio1MV"
+          crossorigin="anonymous"></script>
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <a class="brand" href="#/" data-i18n-attr="aria-label:header.homeLink">
+        <span id="brand-mark" class="brand__mark"></span>
+        <span class="brand__name">DuoPlay</span>
+      </a>
+      <div id="language-switcher" class="segmented" role="group" data-i18n-attr="aria-label:header.languageLabel"></div>
+    </header>
+
+    <p id="system-banner" class="banner" role="status" data-i18n="errors.supabaseUnavailable" hidden></p>
+
+    <main id="app" class="app-main">
+      <noscript>DuoPlay necesita JavaScript / DuoPlay wymaga JavaScript.</noscript>
+    </main>
+
+    <nav class="bottom-nav" data-i18n-attr="aria-label:nav.label">
+      <a class="bottom-nav__link" href="#/" data-route="/">
+        <span data-icon="home"></span>
+        <span data-i18n="nav.home"></span>
+      </a>
+      <a class="bottom-nav__link" href="#/about" data-route="/about">
+        <span data-icon="info"></span>
+        <span data-i18n="nav.about"></span>
+      </a>
+    </nav>
+  </div>
+</body>
+</html>

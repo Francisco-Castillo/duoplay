@@ -1,0 +1,12 @@
+{
+  "name": "duoplay",
+  "private": true,
+  "type": "module",
+  "description": "DuoPlay: plataforma privada de juegos para parejas. Sin dependencias: este archivo solo habilita ES modules y `npm test` con el runner nativo de Node.",
+  "scripts": {
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

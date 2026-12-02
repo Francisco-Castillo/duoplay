@@ -1,0 +1,75 @@
+{
+  "_meta": { "locale": "pl", "review_status": "pending-native-review" },
+  "app": {
+    "name": "DuoPlay",
+    "tagline": "Dwoje ludzi. Jeden świat, którym można się dzielić"
+  },
+  "nav": {
+    "label": "Nawigacja główna",
+    "home": "Start",
+    "about": "O aplikacji"
+  },
+  "header": {
+    "languageLabel": "Język interfejsu",
+    "homeLink": "DuoPlay, przejdź na start"
+  },
+  "home": {
+    "status": "W przygotowaniu",
+    "legend": {
+      "solo": "Postęp indywidualny",
+      "shared": "Postęp wspólny"
+    },
+    "features": {
+      "heading": "Co nas czeka",
+      "challenges": {
+        "title": "Codzienne wyzwania",
+        "text": "Więź, kultura i języki — we własnym tempie, bez presji."
+      },
+      "games": {
+        "title": "Minigry dla dwojga",
+        "text": "Na zmianę lub jednocześnie, z dowolnego miejsca."
+      },
+      "progress": {
+        "title": "Wspólny postęp",
+        "text": "Każde z was idzie własną ścieżką, a razem rozwijacie to, co wspólne."
+      }
+    }
+  },
+  "about": {
+    "title": "O DuoPlay",
+    "intro": "DuoPlay to prywatna przestrzeń gier stworzona dla dwóch osób: do zabawy, lepszego poznania się oraz dzielenia się kulturami i językami.",
+    "principles": {
+      "pair": {
+        "title": "Tylko dla dwojga",
+        "text": "Każda para ma własną, prywatną przestrzeń."
+      },
+      "world": {
+        "title": "Dla każdego kraju",
+        "text": "Pary z dowolnych krajów, każda osoba w swoim języku."
+      },
+      "calm": {
+        "title": "Bez presji",
+        "text": "Wyzwania zachęcają, ale nie zmuszają. Nie ma kar za nieobecność."
+      }
+    },
+    "tech": {
+      "heading": "Stan techniczny",
+      "library": "Biblioteka supabase-js",
+      "loaded": "Załadowana",
+      "unavailable": "Niedostępna",
+      "environment": "Środowisko",
+      "backend": "Połączenie z danymi",
+      "notConfigured": "Nieskonfigurowane (etap 1)",
+      "configured": "Skonfigurowane"
+    }
+  },
+  "notFound": {
+    "title": "Nie znaleziono strony",
+    "text": "Ten adres nie istnieje.",
+    "back": "Wróć na start"
+  },
+  "errors": {
+    "supabaseUnavailable": "Nie udało się załadować supabase-js, potrzebnego do połączenia z serwerem. Aplikacja działa dalej, ale bez dostępu do danych.",
+    "viewLoad": "Nie udało się załadować tego ekranu."
+  }
+}

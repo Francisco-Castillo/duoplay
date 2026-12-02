@@ -1,0 +1,75 @@
+{
+  "_meta": { "locale": "es", "review_status": "draft" },
+  "app": {
+    "name": "DuoPlay",
+    "tagline": "Dos personas. Un mundo para compartir"
+  },
+  "nav": {
+    "label": "Navegación principal",
+    "home": "Inicio",
+    "about": "Acerca de"
+  },
+  "header": {
+    "languageLabel": "Idioma de la interfaz",
+    "homeLink": "DuoPlay, ir al inicio"
+  },
+  "home": {
+    "status": "En preparación",
+    "legend": {
+      "solo": "Progreso individual",
+      "shared": "Progreso compartido"
+    },
+    "features": {
+      "heading": "Lo que viene",
+      "challenges": {
+        "title": "Retos diarios",
+        "text": "Conexión, cultura e idiomas, a su propio ritmo y sin presión."
+      },
+      "games": {
+        "title": "Minijuegos para dos",
+        "text": "Por turnos o al mismo tiempo, desde cualquier lugar."
+      },
+      "progress": {
+        "title": "Progreso compartido",
+        "text": "Cada uno avanza por su camino y juntos hacen crecer el de la pareja."
+      }
+    }
+  },
+  "about": {
+    "title": "Acerca de DuoPlay",
+    "intro": "DuoPlay es un espacio privado de juegos pensado para dos personas: divertirse, conocerse mejor y compartir sus culturas e idiomas.",
+    "principles": {
+      "pair": {
+        "title": "Solo para dos",
+        "text": "Cada pareja tiene su propio espacio privado."
+      },
+      "world": {
+        "title": "Para cualquier país",
+        "text": "Parejas de cualquier nacionalidad, cada integrante con su propio idioma."
+      },
+      "calm": {
+        "title": "Sin presión",
+        "text": "Los retos invitan, nunca obligan. No hay penalizaciones por faltar un día."
+      }
+    },
+    "tech": {
+      "heading": "Estado técnico",
+      "library": "Librería supabase-js",
+      "loaded": "Cargada",
+      "unavailable": "No disponible",
+      "environment": "Entorno",
+      "backend": "Conexión de datos",
+      "notConfigured": "Sin configurar (etapa 1)",
+      "configured": "Configurada"
+    }
+  },
+  "notFound": {
+    "title": "Página no encontrada",
+    "text": "Esta dirección no existe.",
+    "back": "Volver al inicio"
+  },
+  "errors": {
+    "supabaseUnavailable": "No se pudo cargar supabase-js, necesaria para conectarse al servidor. La aplicación sigue funcionando, pero sin conexión de datos.",
+    "viewLoad": "No se pudo cargar esta pantalla."
+  }
+}
