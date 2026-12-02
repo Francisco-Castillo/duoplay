@@ -93,6 +93,9 @@
     "displayName": {
       "required": "Podaj nazwę.",
       "tooLong": "Nazwa może mieć maksymalnie 40 znaków."
+    },
+    "select": {
+      "required": "Wybierz opcję."
     }
   },
   "auth": {
@@ -160,6 +163,26 @@
   },
   "profile": {
     "title": "Profil",
-    "loadFailed": "Nie udało się wczytać profilu."
+    "loadFailed": "Nie udało się wczytać profilu.",
+    "loading": "Wczytywanie profilu…",
+    "completeNotice": "Brakuje kraju i języka ojczystego.",
+    "saved": "Profil został zapisany.",
+    "avatar": "Awatar",
+    "avatarOption": "Awatar {number}",
+    "country": "Kraj",
+    "countryPlaceholder": "Wybierz kraj",
+    "nativeLanguage": "Język ojczysty",
+    "languagePlaceholder": "Wybierz język",
+    "learningLanguage": "Język, którego się uczysz (opcjonalnie)",
+    "learningNone": "Brak",
+    "timezone": "Strefa czasowa",
+    "timezoneHint": "Zasugerowana na podstawie tego urządzenia.",
+    "save": "Zapisz zmiany",
+    "saving": "Zapisywanie…",
+    "errors": {
+      "timezoneInvalid": "Strefa czasowa jest nieprawidłowa.",
+      "invalidData": "Któreś dane są nieprawidłowe. Sprawdź formularz.",
+      "saveFailed": "Nie udało się zapisać zmian."
+    }
   }
 }

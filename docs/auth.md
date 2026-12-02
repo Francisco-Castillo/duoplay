@@ -1,4 +1,4 @@
-# Autenticación (estado: incrementos 1 a 3)
+# Autenticación y perfil (estado: etapa 2 completa)
 
 Supabase Auth con email y contraseña, confirmación de email obligatoria y flujo PKCE.
 
@@ -38,3 +38,13 @@ Authentication → Users → **Add user → Create new user**, con **Auto Confir
 4. Login con contraseña incorrecta: mensaje traducido, sin detalles del servidor.
 5. Registro real (consume 1 correo): llega el correo, el enlace confirma y entra al perfil.
 6. Recuperación (consume 1 correo): el enlace lleva a "Nueva contraseña" y permite entrar con la nueva.
+
+## Perfil
+
+La pantalla `#/profile` permite elegir avatar (8 SVG de `assets/avatars/`), nombre, país, idioma nativo, idioma de aprendizaje (opcional) y zona horaria. Solo se envían a la base las columnas que cambiaron y que están permitidas por el `GRANT UPDATE` de la migración 0002.
+
+- **Perfil completo** = nombre, país e idioma nativo. Si falta algo, se muestra un aviso (no se bloquea la navegación; las funciones que lo necesiten lo exigirán cuando existan).
+- **Zona horaria:** la base crea los perfiles con `UTC`; mientras siga así se sugiere la del dispositivo. La lista sale de `Intl.supportedValuesOf('timeZone')`; si Postgres rechaza un nombre, se informa el error.
+- **Nombres de países e idiomas:** vienen de los catálogos (códigos) y se muestran con `Intl.DisplayNames` en el idioma de interfaz.
+- **Idioma de interfaz:** con sesión, el idioma del perfil manda sobre el guardado en el dispositivo (una vez por sesión, salvo que la persona ya haya elegido otro en esa visita). Cambiar de idioma con sesión iniciada lo guarda en el perfil (`ui_language`).
+- **Pendiente:** cambiar contraseña o correo estando logueado y eliminar la cuenta.

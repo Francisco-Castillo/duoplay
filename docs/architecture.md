@@ -1,4 +1,4 @@
-# Arquitectura (estado: etapa 2, incrementos 1 a 3)
+# Arquitectura (estado: etapa 2)
 
 SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual por GitHub Pages. Sin dependencias de runtime salvo supabase-js por CDN. `package.json` no tiene dependencias: solo habilita ES modules y `npm test` (runner nativo de Node).
 
@@ -18,12 +18,13 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `src/core/supabase-client.js` | Único lugar que crea el cliente de Supabase (PKCE, sesión persistente). `getSupabaseStatus` informa librería y entorno. Si falta alguno, `getClient` lanza `SupabaseUnavailableError` |
 | `src/data/auth.repo.js` | Único uso de `client.auth`: registro, login, logout, reenvío, recuperación; lanza `AuthError` con el código de Supabase |
 | `src/data/profiles.repo.js` | Lee y actualiza solo el propio perfil, enviando únicamente las 7 columnas editables (una prueba las compara con la migración) |
-| `src/services/` | `validation.js` (reglas de formulario, reflejo del servidor) y `auth-errors.js` (códigos de error a claves i18n) |
+| `src/services/` | Lógica de cliente pura: `validation.js` (reglas de formulario, reflejo del servidor), `auth-errors.js` y `profile-errors.js` (errores a claves i18n), `profile-form.js` (completitud, cambios, zona horaria) y `avatars.js` (colección) |
+| `src/i18n/names.js` | Nombres de países e idiomas con `Intl.DisplayNames` |
 | `src/data/catalogs.repo.js` | Primer repositorio: lee `languages` y `countries` (lectura pública por RLS) y `verifyConnection` |
 | `src/i18n/i18n.js` | `translate` y `resolveInitialLocale` puras; `createI18n` añade carga por `fetch`, persistencia y `applyTranslations` |
 | `src/i18n/format.js` | Números, fechas, horas y plurales con `Intl`, por locale y zona horaria |
 | `src/i18n/locales/*.json` | Textos es y pl. `_meta.review_status` indica el estado de revisión |
-| `src/ui/*` | Componentes sin estado: iconos, marca, tarjeta, selector de idioma |
+| `src/ui/*` | Componentes sin estado: iconos, marca, tarjeta, selector de idioma, campos de formulario, avisos, avatar y selector de avatares |
 | `src/views/*` | Una pantalla por ruta. Contrato: `render({ t })` devuelve un nodo DOM |
 | `assets/css/*` | `tokens.css` (variables), `base.css`, `components.css`, `views/home.css` |
 

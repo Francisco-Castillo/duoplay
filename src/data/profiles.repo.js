@@ -14,13 +14,22 @@ export const EDITABLE_COLUMNS = [
   'timezone',
 ];
 
+export class ProfileError extends Error {
+  constructor(message, source) {
+    super(message);
+    this.name = 'ProfileError';
+    this.code = source?.code ?? null;
+    this.isNetwork = source?.name === 'AuthRetryableFetchError' || /fetch/i.test(source?.message ?? '');
+  }
+}
+
 export function pickEditable(changes) {
   return Object.fromEntries(Object.entries(changes).filter(([column]) => EDITABLE_COLUMNS.includes(column)));
 }
 
 export async function fetchMyProfile(userId, client = getClient()) {
   const { data, error } = await client.from('profiles').select('*').eq('id', userId).maybeSingle();
-  if (error) throw new Error(`Error al leer el perfil: ${error.message}`);
+  if (error) throw new ProfileError(`Error al leer el perfil: ${error.message}`, error);
   return data;
 }
 
@@ -28,6 +37,6 @@ export async function updateMyProfile(userId, changes, client = getClient()) {
   const payload = pickEditable(changes);
   if (Object.keys(payload).length === 0) throw new Error('No hay cambios permitidos para guardar');
   const { data, error } = await client.from('profiles').update(payload).eq('id', userId).select().single();
-  if (error) throw new Error(`Error al actualizar el perfil: ${error.message}`);
+  if (error) throw new ProfileError(`Error al actualizar el perfil: ${error.message}`, error);
   return data;
 }

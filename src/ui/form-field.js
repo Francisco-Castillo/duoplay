@@ -1,4 +1,4 @@
-// Campo de formulario accesible: etiqueta, ayuda opcional, error asociado y, para contraseñas, mostrar/ocultar.
+// Campos de formulario accesibles: etiqueta, ayuda opcional, error asociado y, en contraseñas, mostrar/ocultar.
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -7,41 +7,17 @@ function element(tag, className, text) {
   return node;
 }
 
-export function createField({ id, label, type = 'text', autocomplete, hint, maxLength, toggleLabels }) {
+// Arma etiqueta + control + ayuda + error y enlaza aria-describedby / aria-invalid.
+function assemble({ id, label, control, hint, rowExtras = [] }) {
   const wrapper = element('div', 'field');
   const labelNode = element('label', 'field__label', label);
   labelNode.htmlFor = id;
 
-  const input = element('input', 'field__input');
-  input.id = id;
-  input.name = id;
-  input.type = type;
-  input.required = true;
-  if (autocomplete) input.autocomplete = autocomplete;
-  if (maxLength) input.maxLength = maxLength;
-  if (type === 'email') {
-    input.inputMode = 'email';
-    input.autocapitalize = 'none';
-    input.spellcheck = false;
-  }
-
-  const describedBy = [];
   const row = element('div', 'field__row');
-  row.append(input);
-
-  if (type === 'password' && toggleLabels) {
-    const toggle = element('button', 'field__toggle', toggleLabels.show);
-    toggle.type = 'button';
-    toggle.addEventListener('click', () => {
-      const hidden = input.type === 'password';
-      input.type = hidden ? 'text' : 'password';
-      toggle.textContent = hidden ? toggleLabels.hide : toggleLabels.show;
-    });
-    row.append(toggle);
-  }
-
+  row.append(control, ...rowExtras);
   wrapper.append(labelNode, row);
 
+  const describedBy = [];
   if (hint) {
     const hintNode = element('p', 'field__hint', hint);
     hintNode.id = `${id}-hint`;
@@ -54,13 +30,55 @@ export function createField({ id, label, type = 'text', autocomplete, hint, maxL
   errorNode.hidden = true;
   describedBy.push(errorNode.id);
   wrapper.append(errorNode);
-  input.setAttribute('aria-describedby', describedBy.join(' '));
+  control.setAttribute('aria-describedby', describedBy.join(' '));
 
   function setError(message) {
     errorNode.textContent = message ?? '';
     errorNode.hidden = !message;
-    input.setAttribute('aria-invalid', String(Boolean(message)));
+    control.setAttribute('aria-invalid', String(Boolean(message)));
   }
 
-  return { element: wrapper, input, setError };
+  return { element: wrapper, setError };
+}
+
+export function createField({ id, label, type = 'text', autocomplete, hint, maxLength, toggleLabels, value = '' }) {
+  const input = element('input', 'field__input');
+  input.id = id;
+  input.name = id;
+  input.type = type;
+  input.required = true;
+  input.value = value;
+  if (autocomplete) input.autocomplete = autocomplete;
+  if (maxLength) input.maxLength = maxLength;
+  if (type === 'email') {
+    input.inputMode = 'email';
+    input.autocapitalize = 'none';
+    input.spellcheck = false;
+  }
+
+  const rowExtras = [];
+  if (type === 'password' && toggleLabels) {
+    const toggle = element('button', 'field__toggle', toggleLabels.show);
+    toggle.type = 'button';
+    toggle.addEventListener('click', () => {
+      const hidden = input.type === 'password';
+      input.type = hidden ? 'text' : 'password';
+      toggle.textContent = hidden ? toggleLabels.hide : toggleLabels.show;
+    });
+    rowExtras.push(toggle);
+  }
+
+  return { ...assemble({ id, label, control: input, hint, rowExtras }), input };
+}
+
+// options: [{ value, label }]. placeholder agrega una primera opción vacía.
+export function createSelectField({ id, label, options, value = '', placeholder, hint }) {
+  const select = element('select', 'field__input');
+  select.id = id;
+  select.name = id;
+  if (placeholder) select.append(new Option(placeholder, ''));
+  for (const option of options) select.append(new Option(option.label, option.value));
+  select.value = value ?? '';
+
+  return { ...assemble({ id, label, control: select, hint }), select };
 }

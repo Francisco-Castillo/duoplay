@@ -8,6 +8,7 @@ import { initialSessionState, startSession } from './core/session.js';
 import { cleanAuthRedirectUrl, parseAuthRedirect } from './core/auth-redirect.js';
 import { authErrorKey } from './services/auth-errors.js';
 import * as authRepo from './data/auth.repo.js';
+import { fetchMyProfile, updateMyProfile } from './data/profiles.repo.js';
 import { createI18n } from './i18n/i18n.js';
 import { renderLanguageSwitcher } from './ui/language-switcher.js';
 import { createLogoMark } from './ui/logo.js';
@@ -38,9 +39,12 @@ const i18n = createI18n({
   },
 });
 
-const store = createStore({ locale: i18n.getLocale(), path: null, session: initialSessionState, notice: null });
+const store = createStore({ locale: i18n.getLocale(), path: null, session: initialSessionState, profile: null, notice: null });
 let currentNavigation = null;
 let renderToken = 0;
+
+let localeChosenByUser = false;
+let languageAppliedFor = null;
 
 const navigate = (path) => window.location.assign(`#${path}`);
 const setNotice = (notice) => store.set({ notice });
@@ -70,6 +74,7 @@ async function renderView({ moveFocus }) {
       navigate,
       setNotice,
       consumeNotice,
+      onProfileSaved: (profile) => store.set({ profile }),
     });
     outlet.replaceChildren(view);
     if (moveFocus) view.querySelector('h1')?.focus({ preventScroll: true });
@@ -91,16 +96,54 @@ function renderShell() {
   renderLanguageSwitcher(switcher, { supported: i18n.supported, current: locale, onSelect: changeLocale });
 }
 
-async function changeLocale(code) {
-  if (code === i18n.getLocale()) return;
+async function applyLocale(code) {
+  if (code === i18n.getLocale()) return true;
   try {
     await i18n.setLocale(code);
   } catch (error) {
     console.error(error);
-    return;
+    return false;
   }
   store.set({ locale: code });
+  return true;
+}
+
+// Cambio hecho por la persona: si hay sesión, el idioma elegido se guarda en su perfil.
+async function changeLocale(code) {
+  localeChosenByUser = true;
+  if (!(await applyLocale(code))) return;
   switcher.querySelector('[aria-pressed="true"]')?.focus();
+
+  const { session, profile } = store.get();
+  if (session.status === 'authenticated' && profile && profile.ui_language !== code) {
+    try {
+      store.set({ profile: await updateMyProfile(session.userId, { ui_language: code }) });
+    } catch (error) {
+      console.error(error);
+    }
+  }
+}
+
+// Con sesión, el idioma del perfil manda sobre el guardado en el dispositivo (una vez por sesión),
+// salvo que la persona ya haya elegido otro durante esta visita.
+async function loadProfile() {
+  const { session } = store.get();
+  if (session.status !== 'authenticated') {
+    languageAppliedFor = null;
+    store.set({ profile: null });
+    return;
+  }
+  try {
+    const profile = await fetchMyProfile(session.userId);
+    if (store.get().session.userId !== session.userId) return;
+    store.set({ profile });
+    if (profile && languageAppliedFor !== session.userId) {
+      languageAppliedFor = session.userId;
+      if (!localeChosenByUser && i18n.supported.some(({ code }) => code === profile.ui_language)) await applyLocale(profile.ui_language);
+    }
+  } catch (error) {
+    console.error(error);
+  }
 }
 
 // Muestra "Entrar" a invitados y "Perfil" a personas con sesión; marca la ruta activa.
@@ -163,6 +206,10 @@ async function start() {
     if (keys.includes('path')) updateNavigationState();
     if (keys.includes('session')) {
       updateNavigationState();
+      if (state.session.status !== previous.session.status || state.session.userId !== previous.session.userId) {
+        // Fuera del callback de Supabase: llamar al cliente desde onAuthStateChange puede bloquearlo.
+        setTimeout(loadProfile, 0);
+      }
       if (state.session.recovery && state.session.status === 'authenticated') {
         window.location.replace('#/reset-password');
       } else if (state.session.status !== previous.session.status || state.session.available !== previous.session.available) {
