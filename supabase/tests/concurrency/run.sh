@@ -65,7 +65,7 @@ result() { grep -E '^(RES:|ERROR)' "$1" | sed 's/^RES://' | tr '\n' ' ' | sed 's
 echo "Preparando base de datos local $DB ..."
 "${PSQL[@]}" -d postgres -c "create database $DB" || exit 1
 "${PSQL[@]}" -d "$DB" -f "$HERE/supabase_stub.sql" >/dev/null 2>&1   # los roles pueden existir ya en el clúster
-for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql "$ROOT"/seed/0003_question_bank.sql "$ROOT"/seed/0004_culture_questions.sql "$ROOT"/seed/0005_achievements.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
+for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql "$ROOT"/seed/0003_question_bank.sql "$ROOT"/seed/0004_culture_questions.sql "$ROOT"/seed/0005_achievements.sql "$ROOT"/seed/0006_escape_rooms.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
 KEY=1000
 
 # ------------------------------------------------------------------------------------------------
@@ -447,11 +447,52 @@ done
 check "cada logro se desbloquea una sola vez (1 de pareja y 1 por persona) y sin errores" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[21] Invariantes globales al terminar"
+echo; echo "[21] Escape room: las dos personas resuelven el mismo acertijo a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('escape-room', 'async')).id::text")"
+  ans="$(sql "select p.accepted[1] from public.escape_puzzles p join public.escape_sessions e on e.room_id = p.room_id where e.session_id = '$sid' and p.position = 1")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.submit_escape_attempt('$sid', 1::smallint, '$ans')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.submit_escape_attempt('$sid', 1::smallint, '$ans')::text" $KEY 0.3 "$TMP/b"
+  wait
+  progress="$(sql "select count(*) from public.escape_progress where session_id = '$sid'")"
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc 'wrong_puzzle')"
+  { [ "$progress|$state|$other" == "1|in_progress|0" ]; } && good=$((good + 1)) || echo "    repetición $i: progreso=$progress estado=$state errores_inesperados=$other"
+done
+check "el acertijo se resuelve una sola vez; la segunda llamada recibe solo wrong_puzzle" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[22] Escape room: las dos personas resuelven el último acertijo a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  sid="$(call_once "$a" "(public.start_game_session('escape-room', 'async')).id::text")"
+  for pos in 1 2 3 4; do
+    call_once "$b" "public.reveal_escape_solution('$sid', $pos::smallint)::text" >/dev/null
+  done
+  ans="$(sql "select p.accepted[1] from public.escape_puzzles p join public.escape_sessions e on e.room_id = p.room_id where e.session_id = '$sid' and p.position = 5")"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.submit_escape_attempt('$sid', 5::smallint, '$ans')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.submit_escape_attempt('$sid', 5::smallint, '$ans')::text" $KEY 0.3 "$TMP/b"
+  wait
+  state="$(sql "select status from public.game_sessions where id = '$sid'")"
+  xp="$(sql "select string_agg(xp_awarded::text, ',') from public.game_participants where session_id = '$sid'")"
+  progress="$(sql "select count(*) from public.escape_progress where session_id = '$sid'")"
+  other="$(cat "$TMP/a" "$TMP/b" | grep ERROR | grep -vc -E 'session_not_open|wrong_puzzle')"
+  [ "$state|$xp|$progress|$other" == "completed|20,20|5|0" ] && good=$((good + 1)) || echo "    repetición $i: estado=$state xp=$xp progreso=$progress errores_inesperados=$other"
+done
+check "se completa una sola vez, 20 XP por persona, 5 acertijos y solo errores esperados (session_not_open o wrong_puzzle)" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[23] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"
 check "ninguna pareja activada conserva código" 0 "$(sql "select count(*) from public.couples where activated_at is not null and invite_code is not null")"
+check "toda partida completada de escape room tiene todos sus acertijos terminados y XP para las dos personas" 0 "$(sql "select count(*) from public.game_sessions s join public.escape_sessions e on e.session_id = s.id where s.status = 'completed' and ((select count(*) from public.escape_progress p where p.session_id = s.id) <> (select count(*) from public.escape_puzzles z where z.room_id = e.room_id) or (select count(*) from public.game_participants g where g.session_id = s.id and g.xp_awarded = 20) <> 2)")"
 
 echo
 if [ "$FAILS" -eq 0 ]; then echo "RESULTADO OK: todas las pruebas de concurrencia pasaron."; else echo "FALLARON $FAILS comprobaciones."; exit 1; fi

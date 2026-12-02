@@ -26,6 +26,9 @@ Sin CLI: los archivos se versionan aquí y se ejecutan **completos** en el SQL E
 | 20 | `migrations/0009_achievements_stats.sql` | Logros (`achievements`, `achievement_unlocks`) y estadísticas: funciones `get_achievements` y `get_stats` | No (una sola vez) |
 | 21 | `seed/0005_achievements.sql` | 14 logros iniciales (8 individuales y 6 de pareja, es y pl) | Sí (idempotente) |
 | 22 | `tests/0009_achievements_stats.sql` | Pruebas de logros: desbloqueo, progreso, estadísticas, RLS, guardas, archivada | Sí |
+| 23 | `migrations/0010_escape_room.sql` | Juego "Escape room" (cooperativo, asíncrono): salas y acertijos (privados), estado de la partida, `get_escape_state`, `submit_escape_attempt`, `request_escape_hint`, `reveal_escape_solution`, `send_escape_note`; reemplaza `start_game_session` y el guarda de `game_sessions` | No (una sola vez) |
+| 24 | `seed/0006_escape_rooms.sql` | 2 salas de 5 acertijos (es y pl), con pistas A/B, ayuda, solución y respuestas aceptadas | Sí (una sola vez; repetirla falla por clave duplicada) |
+| 25 | `tests/0010_escape_room.sql` | Pruebas de escape room: contenido protegido, qué ve cada persona, intentos, ayuda, notas, completar, guardas, archivada | Sí |
 
 Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en una migración nueva.
 
@@ -45,6 +48,6 @@ Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en
 `tests/concurrency/run.sh` lanza sesiones simultáneas reales contra un **PostgreSQL local descartable** (no se ejecuta en
 Supabase): crea su propia base con un stub mínimo de Supabase, aplica las migraciones y la elimina al terminar.
 Cubre las carreras que un script SQL único no puede reproducir (mismo código usado a la vez, doble creación,
-fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez; en logros: pedir los logros a la vez).
+fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en escape room, resolver el mismo acertijo y el último acertijo a la vez; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez; en logros: pedir los logros a la vez).
 
     PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres supabase/tests/concurrency/run.sh

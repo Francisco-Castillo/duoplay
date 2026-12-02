@@ -106,3 +106,17 @@ Cinco preguntas de opción múltiple sobre la cultura de los países de la parej
 - **Visibilidad (RLS):** los logros individuales los ven la persona y su pareja vigente; los de pareja, quienes la integran (también archivada: es historial). Los clientes solo tienen SELECT.
 - **Sin rachas, vencimientos ni ranking entre las dos personas.**
 - **Para `delete_my_account()`:** `achievement_unlocks.user_id` es una FK nueva hacia `profiles` que esa función deberá tratar (la prueba 0003 lo controla).
+
+## Escape room (etapa 7, incremento 1, migración 0010)
+
+Juego cooperativo `escape-room`, por ahora solo asíncrono (`start_game_session('escape-room', 'simultaneous')` responde `unsupported_mode`).
+
+- **Contenido (privado, sin permisos para clientes):** `escape_rooms` (título e introducción es/pl) y `escape_puzzles` (por sala, `position`; pistas A y B, ayuda, solución, explicación y `accepted`, las respuestas aceptadas). Un trigger normaliza `accepted` con `private.normalize_answer` (minúsculas, sin acentos —también polacos— ni signos ni espacios) y rechaza respuestas vacías. Agregar una sala es un INSERT.
+- **Estado (SELECT para miembros de la pareja por RLS; escritura solo por funciones):** `escape_sessions` (partida ↔ sala), `escape_progress` (acertijo terminado, `via` = `solved` / `revealed`), `escape_hints` (ayuda pedida; el texto sale de `escape_puzzles`), `escape_attempts` y `escape_notes`. Historial inmutable: update y delete bloqueados por trigger, incluso para `postgres`.
+- **Orden y reparto de pistas:** los acertijos se resuelven en orden (un trigger impide progreso, ayuda o intentos fuera del acertijo vigente). La pista A es de quien ocupa el `slot` 1 de la pareja y la B del `slot` 2. Nadie ve la pista de la otra persona hasta terminar el acertijo.
+- **`get_escape_state(session)`** es lo único que entrega contenido: acertijos terminados con todo el detalle, el vigente con solo la pista propia (y la ayuda si fue pedida) y nada de los futuros. Una partida abandonada no revela el vigente. Sirve también al historial.
+- **Acciones:** `submit_escape_attempt` (sin límite de intentos ni castigo), `request_escape_hint` (una por acertijo, idempotente), `reveal_escape_solution` (avanza sin castigo) y `send_escape_note` (hasta 50 de 200 caracteres). Errores propios: `session_not_open`, `wrong_puzzle`, `invalid_answer`, `invalid_note`, `too_many_notes`, `no_rooms_available`.
+- **Completar:** al terminar el último acertijo (resuelto o revelado) la partida se completa y cada persona recibe 20 XP, como en los otros juegos; el guarda de `game_sessions` exige todos los acertijos terminados. La sala se elige por pareja: la menos jugada, con orden estable.
+- **Concurrencia:** todas las acciones bloquean perfil → pareja → partida; una segunda llamada sobre un acertijo ya terminado recibe `wrong_puzzle` (o `session_not_open` si la partida se completó).
+- **Realtime:** `escape_progress`, `escape_hints`, `escape_attempts` y `escape_notes` se publican (condicional); el contenido no.
+- **Pendiente:** modo simultáneo, interfaz (incrementos 2 y 3) y revisión nativa de los textos del seed.
