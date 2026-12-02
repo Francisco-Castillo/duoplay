@@ -25,6 +25,7 @@ const routes = {
   '/reset-password': { access: ACCESS.PUBLIC, load: () => import('./views/reset-password/reset-password.js') },
   '/profile': { access: ACCESS.PRIVATE, load: () => import('./views/profile/profile.js') },
   '/couple': { access: ACCESS.PRIVATE, load: () => import('./views/couple/couple.js') },
+  '/challenges': { access: ACCESS.PRIVATE, load: () => import('./views/challenges/challenges.js') },
 };
 const loadNotFound = () => import('./views/not-found/not-found.js');
 

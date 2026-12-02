@@ -1,10 +1,13 @@
+import { getProgress, getTodayChallenge } from '../../data/challenges.repo.js';
 import { formatDate } from '../../i18n/format.js';
+import { describeChallenge } from '../../services/challenge-state.js';
 import { coupleErrorKey } from '../../services/couple-errors.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { DASHBOARD_STATE, dashboardState } from '../../services/dashboard-state.js';
 import { levelProgress } from '../../services/level-progress.js';
 import { createAvatar } from '../../ui/avatar.js';
 import { createCard } from '../../ui/card.js';
+import { createChallengeCard } from '../../ui/challenge-card.js';
 import { createNotice } from '../../ui/notice.js';
 
 function element(tag, className, text) {
@@ -45,9 +48,9 @@ async function load({ context, view, body }) {
   const { t, session } = context;
   try {
     const { profile, current } = await loadCoupleState(session.userId);
-    const partner = current.status === 'active' ? await loadPartnerProfile(current.partnerId) : null;
+    const extras = current.status === 'active' ? await loadActiveExtras(current.partnerId) : {};
     if (!view.isConnected) return;
-    body.replaceChildren(...buildBody({ context, profile, current, partner }));
+    body.replaceChildren(...buildBody({ context, profile, current, ...extras }));
   } catch (error) {
     console.error(error);
     if (!view.isConnected) return;
@@ -55,11 +58,18 @@ async function load({ context, view, body }) {
   }
 }
 
-function buildBody({ context, profile, current, partner }) {
+// Pareja, reto del día y progreso son complementarios: si alguno falla, el resto del dashboard sigue.
+async function loadActiveExtras(partnerId) {
+  const optional = (promise) => promise.catch((error) => { console.error(error); return null; });
+  const [partner, todayChallenge, progress] = await Promise.all([loadPartnerProfile(partnerId), optional(getTodayChallenge()), optional(getProgress())]);
+  return { partner, todayChallenge, progress };
+}
+
+function buildBody({ context, profile, current, partner, todayChallenge, progress }) {
   const { t } = context;
   switch (dashboardState(profile, current)) {
     case DASHBOARD_STATE.ACTIVE:
-      return [buildCouple({ context, profile, current, partner }), buildProgress({ t, profile, partner }), buildUpcoming(t)];
+      return [buildCouple({ context, profile, current, partner }), buildToday({ context, todayChallenge }), buildProgress({ t, profile, partner, progress }), buildUpcoming(t)];
     case DASHBOARD_STATE.PENDING:
       return [buildPrompt({ t, key: 'pending', href: '#/couple' })];
     case DASHBOARD_STATE.NO_COUPLE:
@@ -98,12 +108,25 @@ function buildPerson(person, suffix, fallbackName = '') {
   return node;
 }
 
-// El XP real llegará con los retos diarios; hasta entonces ambos progresos empiezan en 0.
-function buildProgress({ t, profile, partner }) {
+function buildToday({ context, todayChallenge }) {
+  const { t, locale, session } = context;
+  const section = element('section', 'dashboard-panel dashboard-panel--shared');
+  section.append(element('h2', 'dashboard-panel__title', t('dashboard.today.title')));
+  if (!todayChallenge) {
+    section.append(createNotice(t('dashboard.today.unavailable'), 'warn'));
+    return section;
+  }
+  const info = describeChallenge(todayChallenge, { userId: session.userId, locale });
+  section.append(createChallengeCard({ t, info }), linkButton(t(info.completedByMe ? 'dashboard.today.view' : 'dashboard.today.open'), '#/challenges'));
+  return section;
+}
+
+// XP real: el individual y el de la pareja los calcula el servidor a partir de los retos completados.
+function buildProgress({ t, profile, partner, progress }) {
   const wrap = element('div', 'dashboard-progress');
   wrap.append(
-    buildMeter({ t, tone: 'solo', title: t('dashboard.progress.solo'), name: profile.display_name, xp: 0 }),
-    buildMeter({ t, tone: 'shared', title: t('dashboard.progress.shared'), name: partner ? `${profile.display_name} + ${partner.display_name}` : '', xp: 0 }),
+    buildMeter({ t, tone: 'solo', title: t('dashboard.progress.solo'), name: profile.display_name, xp: progress?.my_xp ?? 0 }),
+    buildMeter({ t, tone: 'shared', title: t('dashboard.progress.shared'), name: partner ? `${profile.display_name} + ${partner.display_name}` : '', xp: progress?.couple_xp ?? 0 }),
   );
   return wrap;
 }
@@ -132,7 +155,6 @@ function buildUpcoming(t) {
   section.append(element('h2', 'section-title', t('dashboard.upcoming.heading')));
   const list = element('div', 'features__list');
   list.append(
-    createCard({ icon: 'challenges', tone: 'shared', title: t('home.features.challenges.title'), text: t('dashboard.upcoming.soon') }),
     createCard({ icon: 'games', tone: 'shared', title: t('home.features.games.title'), text: t('dashboard.upcoming.soon') }),
   );
   section.append(list);

@@ -13,6 +13,7 @@
     "about": "Acerca de",
     "login": "Entrar",
     "profile": "Perfil",
+    "challenges": "Retos",
     "couple": "Pareja"
   },
   "header": {
@@ -68,6 +69,12 @@
       "since": "Juntos desde el {date}",
       "manage": "Ver pareja"
     },
+    "today": {
+      "title": "Reto del día",
+      "open": "Ver el reto",
+      "view": "Ver el estado",
+      "unavailable": "No se pudo cargar el reto de hoy."
+    },
     "progress": {
       "solo": "Progreso individual",
       "shared": "Progreso de la pareja",
@@ -77,6 +84,40 @@
     "upcoming": {
       "heading": "Próximamente",
       "soon": "Estará disponible en una próxima versión."
+    }
+  },
+  "challenges": {
+    "title": "Reto del día",
+    "loading": "Cargando el reto…",
+    "reward": "+{xp} XP",
+    "category": {
+      "connection": "Conexión de pareja",
+      "culture": "Descubrimiento cultural",
+      "language": "Aprender idiomas"
+    },
+    "status": {
+      "pending": "Todavía no lo completó ninguno de los dos.",
+      "completed_by_me": "Ya lo completaste. Falta la otra persona.",
+      "completed_by_partner": "La otra persona ya lo completó. Falta confirmar el tuyo.",
+      "completed_by_both": "¡Lo completaron los dos!"
+    },
+    "bonusHint": "Si lo completan los dos, la pareja suma un bono de +{xp} XP.",
+    "bonusEarned": "Bono de pareja obtenido: +{xp} XP.",
+    "complete": "Lo hice",
+    "completing": "Guardando…",
+    "completedByMe": "Ya lo completaste",
+    "completedNotice": "¡Listo! Reto completado.",
+    "availableUntil": "Disponible hasta las {time}.",
+    "noPressure": "Sin presión: si hoy no hay tiempo, el reto simplemente vence y mañana habrá uno nuevo.",
+    "needsCouple": {
+      "text": "Los retos diarios son para dos. Primero hay que tener una pareja activa.",
+      "action": "Ir a la pareja"
+    },
+    "errors": {
+      "generic": "No se pudo completar la operación. Intentar de nuevo.",
+      "noActiveCouple": "Ya no hay una pareja activa.",
+      "noActiveChallenge": "Este reto ya venció. Actualizar la pantalla para ver el de hoy.",
+      "noneAvailable": "Por ahora no hay retos disponibles."
     }
   },
   "about": {

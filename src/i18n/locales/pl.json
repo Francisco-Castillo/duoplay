@@ -13,6 +13,7 @@
     "about": "O aplikacji",
     "login": "Logowanie",
     "profile": "Profil",
+    "challenges": "Wyzwania",
     "couple": "Para"
   },
   "header": {
@@ -68,6 +69,12 @@
       "since": "Razem od: {date}",
       "manage": "Zobacz parę"
     },
+    "today": {
+      "title": "Wyzwanie dnia",
+      "open": "Zobacz wyzwanie",
+      "view": "Zobacz status",
+      "unavailable": "Nie udało się wczytać dzisiejszego wyzwania."
+    },
     "progress": {
       "solo": "Twój postęp",
       "shared": "Postęp pary",
@@ -77,6 +84,40 @@
     "upcoming": {
       "heading": "Wkrótce",
       "soon": "Będzie dostępne w jednej z kolejnych wersji."
+    }
+  },
+  "challenges": {
+    "title": "Wyzwanie dnia",
+    "loading": "Ładowanie wyzwania…",
+    "reward": "+{xp} XP",
+    "category": {
+      "connection": "Więź w parze",
+      "culture": "Odkrywanie kultury",
+      "language": "Nauka języków"
+    },
+    "status": {
+      "pending": "Żadne z was jeszcze go nie wykonało.",
+      "completed_by_me": "Już je wykonałeś(-aś). Czekamy na drugą osobę.",
+      "completed_by_partner": "Druga osoba już je wykonała. Zostało potwierdzić twoje.",
+      "completed_by_both": "Wykonaliście je oboje!"
+    },
+    "bonusHint": "Jeśli wykonacie je oboje, para zdobędzie bonus +{xp} XP.",
+    "bonusEarned": "Bonus pary zdobyty: +{xp} XP.",
+    "complete": "Zrobione",
+    "completing": "Zapisywanie…",
+    "completedByMe": "Już wykonane",
+    "completedNotice": "Gotowe! Wyzwanie wykonane.",
+    "availableUntil": "Dostępne do {time}.",
+    "noPressure": "Bez presji: jeśli dziś nie ma czasu, wyzwanie po prostu wygaśnie, a jutro pojawi się nowe.",
+    "needsCouple": {
+      "text": "Codzienne wyzwania są dla dwojga. Najpierw potrzebna jest aktywna para.",
+      "action": "Przejdź do pary"
+    },
+    "errors": {
+      "generic": "Nie udało się wykonać operacji. Spróbuj ponownie.",
+      "noActiveCouple": "Nie ma już aktywnej pary.",
+      "noActiveChallenge": "To wyzwanie już wygasło. Odśwież ekran, aby zobaczyć dzisiejsze.",
+      "noneAvailable": "Na razie nie ma dostępnych wyzwań."
     }
   },
   "about": {

@@ -26,7 +26,9 @@ SPA sin build: HTML, CSS y JavaScript vanilla con ES modules, servida tal cual p
 | `src/i18n/locales/*.json` | Textos es y pl. `_meta.review_status` indica el estado de revisión |
 | `src/ui/*` | Componentes sin estado: iconos, marca, tarjeta, selector de idioma, campos de formulario, avisos, avatar y selector de avatares |
 | `src/views/*` | Una pantalla por ruta. Contrato: `render({ t })` devuelve un nodo DOM |
-| `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, progreso individual y compartido, "próximamente"). El XP real llegará con los retos diarios: hoy ambos progresos se muestran en 0 |
+| `src/views/home/` | `/`: bienvenida pública sin sesión; con sesión, `dashboard.js` (pareja, progreso individual y compartido, "próximamente"). Muestra el reto del día y el XP real (individual y de la pareja) que calcula el servidor |
+| `src/views/challenges/` | `/challenges`: reto del día, completarlo y ver el estado de ambos. La tarjeta del reto vive en `src/ui/challenge-card.js` |
+| `src/data/challenges.repo.js`, `src/services/challenge-state.js` | RPC de retos y progreso; estado, idioma del contenido y errores a claves i18n (puro) |
 | `src/services/couple-state-loader.js`, `dashboard-state.js`, `level-progress.js` | Lectura compartida de perfil + pareja vigente; qué mostrar en el dashboard; nivel a partir del XP (100 XP por nivel, regla provisoria) |
 | `assets/css/*` | `tokens.css` (variables), `base.css`, `components.css`, `views/home.css` |
 
