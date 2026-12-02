@@ -20,7 +20,7 @@ const session = (overrides = {}) => ({
 });
 
 test('game-catalog: cada juego tiene tipo, ruta y textos; se busca por tipo y por id', () => {
-  assert.deepEqual(GAMES.map((game) => game.id), ['questions', 'culture']);
+  assert.deepEqual(GAMES.map((game) => game.id), ['questions', 'culture', 'escape']);
   assert.equal(findGameByType('culture-quiz').route, '/games/culture');
   assert.equal(findGameById('questions').kind, 'open');
   assert.equal(findGameByType('otro'), null);

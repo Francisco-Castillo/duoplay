@@ -29,6 +29,7 @@ const routes = {
   '/games': { access: ACCESS.PRIVATE, load: () => import('./views/games/hub.js') },
   '/games/questions': { access: ACCESS.PRIVATE, load: () => import('./views/games/questions.js') },
   '/games/culture': { access: ACCESS.PRIVATE, load: () => import('./views/games/culture.js') },
+  '/games/escape': { access: ACCESS.PRIVATE, load: () => import('./views/games/escape.js') },
   '/challenges': { access: ACCESS.PRIVATE, load: () => import('./views/challenges/challenges.js') },
   '/progress': { access: ACCESS.PRIVATE, load: () => import('./views/progress/progress.js') },
 };

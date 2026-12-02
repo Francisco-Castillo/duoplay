@@ -12,12 +12,12 @@ function fakeClient() {
 }
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-test('games.realtime: escucha las tres tablas filtradas por pareja', () => {
+test('games.realtime: escucha las tablas de partidas y de escape room filtradas por pareja', () => {
   const { state, client } = fakeClient();
   const stop = subscribeToCoupleGames('c1', () => {}, { client, pollMs: 0 });
   assert.equal(state.name, 'couple-games:c1');
   assert.ok(state.subscribed);
-  assert.deepEqual(state.handlers.map((h) => h.filter.table), ['game_sessions', 'game_participants', 'question_answers']);
+  assert.deepEqual(state.handlers.map((h) => h.filter.table), ['game_sessions', 'game_participants', 'question_answers', 'escape_progress', 'escape_hints', 'escape_attempts', 'escape_notes']);
   assert.ok(state.handlers.every((h) => h.filter.filter === 'couple_id=eq.c1' && h.type === 'postgres_changes'));
   stop();
 });

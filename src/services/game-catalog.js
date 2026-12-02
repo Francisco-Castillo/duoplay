@@ -4,6 +4,7 @@
 export const GAMES = [
   { id: 'questions', gameType: 'couple-questions', route: '/games/questions', kind: 'open', titleKey: 'games.questions.title', textKey: 'games.questions.text' },
   { id: 'culture', gameType: 'culture-quiz', route: '/games/culture', kind: 'choice', titleKey: 'games.culture.title', textKey: 'games.culture.text' },
+  { id: 'escape', gameType: 'escape-room', route: '/games/escape', kind: 'escape', titleKey: 'games.escape.title', textKey: 'games.escape.text' },
 ];
 
 export function findGameByType(gameType) {

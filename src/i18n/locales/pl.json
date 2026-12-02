@@ -93,7 +93,8 @@
       "invited": "Twoja para zaprasza cię do gry teraz.",
       "waitingJoin": "Czekamy, aż druga osoba dołączy do partii.",
       "liveOn": "Trwa partia na żywo.",
-      "join": "Dołącz"
+      "join": "Dołącz",
+      "escapeOn": "Trwa pokój zagadek."
     },
     "achievements": {
       "title": "Osiągnięcia",
@@ -251,6 +252,79 @@
       "incorrect": "Niepoprawna",
       "correctAnswer": "Poprawna odpowiedź: {answer}",
       "score": "Razem udzieliliście {correct} poprawnych odpowiedzi na {answered}."
+    },
+    "escape": {
+      "title": "Escape room",
+      "text": "Pokój z pięcioma zagadkami, które rozwiązuje się tylko razem: każde z was widzi inną wskazówkę i musi opowiedzieć o niej drugiej osobie. Bez limitu czasu i bez kar. Po ukończeniu pokoju każde z was zdobywa {xp} XP."
+    }
+  },
+  "escape": {
+    "start": "Zacznij pokój",
+    "startAnother": "Zagraj w inny pokój",
+    "starting": "Przygotowuję…",
+    "progress": "Zagadka {current} z {total}",
+    "puzzleOf": "Zagadka {number} z {total}",
+    "you": "Ty",
+    "clue": {
+      "mine": "Twoja wskazówka",
+      "theirs": "Wskazówka: {name}",
+      "mineHint": "Tylko ty widzisz tę wskazówkę: opowiedz o niej drugiej osobie."
+    },
+    "hint": {
+      "label": "Podpowiedź",
+      "ask": "Poproś o podpowiedź",
+      "asking": "Proszę…"
+    },
+    "answer": {
+      "label": "Odpowiedź do zagadki",
+      "hint": "Do {max} znaków. Możesz próbować tyle razy, ile trzeba.",
+      "submit": "Sprawdź",
+      "submitting": "Sprawdzam…",
+      "required": "Wpisz odpowiedź, zanim ją sprawdzisz.",
+      "tooLong": "Odpowiedź jest za długa.",
+      "wrong": "Jeszcze nie. Zastanówcie się razem dalej."
+    },
+    "attempts": {
+      "title": "Próby w tej zagadce"
+    },
+    "reveal": {
+      "button": "Pokaż rozwiązanie",
+      "confirm": "Pokażemy rozwiązanie i przejdziecie do następnej zagadki. Bez kar. Pokazać?",
+      "yes": "Tak, pokaż",
+      "no": "Nie, próbuję dalej",
+      "busy": "Pokazuję…"
+    },
+    "notes": {
+      "title": "Notatki między wami",
+      "empty": "Na razie nie ma notatek. Użyjcie ich, żeby opowiedzieć sobie o wskazówkach.",
+      "label": "Nowa notatka",
+      "hint": "Do {max} znaków.",
+      "send": "Wyślij notatkę",
+      "sending": "Wysyłam…",
+      "required": "Wpisz notatkę, zanim ją wyślesz.",
+      "tooLong": "Notatka jest za długa."
+    },
+    "done": {
+      "summary": "Zagadka {number}: {title}",
+      "solvedByYou": "Rozwiązane przez ciebie",
+      "solvedBy": "Rozwiązane przez: {name}",
+      "revealed": "Rozwiązanie odkryte",
+      "solution": "Rozwiązanie: {solution}"
+    },
+    "status": {
+      "completed": "Pokój ukończony. Każde z was zdobyło {xp} XP.",
+      "abandoned": "Ostatni pokój został porzucony, bez żadnych kar."
+    },
+    "solvedNotice": "Dobrze! Przechodzicie do następnej zagadki.",
+    "revealedNotice": "Rozwiązanie odkryte. Przechodzicie do następnej zagadki.",
+    "completedNotice": "Pokój ukończony! Każde z was zdobywa {xp} XP.",
+    "errors": {
+      "wrongPuzzle": "Ta zagadka już się zmieniła. Odświeżono ekran.",
+      "invalidAnswer": "Odpowiedź musi mieć od 1 do 60 znaków i zawierać literę lub cyfrę.",
+      "invalidNote": "Notatka musi mieć od 1 do 200 znaków.",
+      "tooManyNotes": "Osiągnięto limit 50 notatek w tym pokoju.",
+      "noRooms": "Na razie nie ma dostępnych pokoi.",
+      "notFound": "Ten pokój jest niedostępny."
     }
   },
   "about": {

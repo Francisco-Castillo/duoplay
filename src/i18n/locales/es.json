@@ -93,7 +93,8 @@
       "invited": "Tu pareja te invitó a jugar ahora.",
       "waitingJoin": "Esperando a que la otra persona se una a la partida.",
       "liveOn": "Hay una partida en vivo en curso.",
-      "join": "Unirme"
+      "join": "Unirme",
+      "escapeOn": "Hay una sala de escape en curso."
     },
     "achievements": {
       "title": "Logros",
@@ -251,6 +252,79 @@
       "incorrect": "Incorrecta",
       "correctAnswer": "Respuesta correcta: {answer}",
       "score": "Entre los dos acertaron {correct} de {answered} respuestas."
+    },
+    "escape": {
+      "title": "Escape room",
+      "text": "Una sala con cinco acertijos que solo se resuelven en equipo: cada uno ve una pista distinta y tiene que contársela al otro. Sin tiempo ni penalizaciones. Al completar la sala, cada uno suma {xp} XP."
+    }
+  },
+  "escape": {
+    "start": "Empezar la sala",
+    "startAnother": "Jugar otra sala",
+    "starting": "Preparando…",
+    "progress": "Acertijo {current} de {total}",
+    "puzzleOf": "Acertijo {number} de {total}",
+    "you": "Tú",
+    "clue": {
+      "mine": "Tu pista",
+      "theirs": "Pista de {name}",
+      "mineHint": "Solo tú ves esta pista: cuéntasela a la otra persona."
+    },
+    "hint": {
+      "label": "Ayuda",
+      "ask": "Pedir una ayuda",
+      "asking": "Pidiendo…"
+    },
+    "answer": {
+      "label": "Respuesta del acertijo",
+      "hint": "Hasta {max} caracteres. Se puede intentar todas las veces que haga falta.",
+      "submit": "Probar",
+      "submitting": "Probando…",
+      "required": "Escribir una respuesta antes de probar.",
+      "tooLong": "La respuesta es demasiado larga.",
+      "wrong": "Todavía no. Sigan pensándolo juntos."
+    },
+    "attempts": {
+      "title": "Intentos de este acertijo"
+    },
+    "reveal": {
+      "button": "Revelar la solución",
+      "confirm": "Se mostrará la solución y pasarán al siguiente acertijo. No hay penalización. ¿Revelar?",
+      "yes": "Sí, revelar",
+      "no": "No, seguir intentando",
+      "busy": "Revelando…"
+    },
+    "notes": {
+      "title": "Notas entre ustedes",
+      "empty": "Todavía no hay notas. Úsenlas para contarse sus pistas.",
+      "label": "Nueva nota",
+      "hint": "Hasta {max} caracteres.",
+      "send": "Enviar nota",
+      "sending": "Enviando…",
+      "required": "Escribir una nota antes de enviar.",
+      "tooLong": "La nota es demasiado larga."
+    },
+    "done": {
+      "summary": "Acertijo {number}: {title}",
+      "solvedByYou": "Resuelto por ti",
+      "solvedBy": "Resuelto por {name}",
+      "revealed": "Solución revelada",
+      "solution": "Solución: {solution}"
+    },
+    "status": {
+      "completed": "Sala completa. Cada uno sumó {xp} XP.",
+      "abandoned": "La última sala se abandonó, sin ninguna penalización."
+    },
+    "solvedNotice": "¡Correcto! Pasan al siguiente acertijo.",
+    "revealedNotice": "Solución revelada. Pasan al siguiente acertijo.",
+    "completedNotice": "¡Sala completa! Cada uno suma {xp} XP.",
+    "errors": {
+      "wrongPuzzle": "Ese acertijo ya cambió. Se actualizó la pantalla.",
+      "invalidAnswer": "La respuesta debe tener entre 1 y 60 caracteres y alguna letra o número.",
+      "invalidNote": "La nota debe tener entre 1 y 200 caracteres.",
+      "tooManyNotes": "Se alcanzó el máximo de 50 notas en esta sala.",
+      "noRooms": "Por ahora no hay salas disponibles.",
+      "notFound": "Esa sala no está disponible."
     }
   },
   "about": {

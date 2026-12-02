@@ -5,6 +5,7 @@ import { getClient } from '../core/supabase-client.js';
 
 export const GAME_COUPLE_QUESTIONS = 'couple-questions';
 export const GAME_CULTURE_QUIZ = 'culture-quiz';
+export const GAME_ESCAPE_ROOM = 'escape-room';
 
 export class GameError extends Error {
   constructor(message, source) {
@@ -66,4 +67,26 @@ export async function fetchCultureResults(sessionId, client = getClient()) {
 
 export async function abandonSession(sessionId, client = getClient()) {
   return unwrap(await client.rpc('abandon_game_session', { p_session_id: sessionId }), 'abandon_game_session');
+}
+
+// Escape room. El estado completo (acertijos, pistas propias, intentos y notas) sale de get_escape_state: el servidor
+// entrega solo lo que esta persona puede ver.
+export async function fetchEscapeState(sessionId, client = getClient()) {
+  return unwrap(await client.rpc('get_escape_state', { p_session_id: sessionId }), 'get_escape_state');
+}
+
+export async function submitEscapeAttempt({ sessionId, position, answer }, client = getClient()) {
+  return unwrap(await client.rpc('submit_escape_attempt', { p_session_id: sessionId, p_position: position, p_answer: answer }), 'submit_escape_attempt');
+}
+
+export async function requestEscapeHint({ sessionId, position }, client = getClient()) {
+  return unwrap(await client.rpc('request_escape_hint', { p_session_id: sessionId, p_position: position }), 'request_escape_hint');
+}
+
+export async function revealEscapeSolution({ sessionId, position }, client = getClient()) {
+  return unwrap(await client.rpc('reveal_escape_solution', { p_session_id: sessionId, p_position: position }), 'reveal_escape_solution');
+}
+
+export async function sendEscapeNote({ sessionId, body }, client = getClient()) {
+  return unwrap(await client.rpc('send_escape_note', { p_session_id: sessionId, p_body: body }), 'send_escape_note');
 }

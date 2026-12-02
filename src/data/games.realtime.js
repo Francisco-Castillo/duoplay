@@ -7,7 +7,7 @@
 
 import { getClient } from '../core/supabase-client.js';
 
-const WATCHED_TABLES = ['game_sessions', 'game_participants', 'question_answers'];
+const WATCHED_TABLES = ['game_sessions', 'game_participants', 'question_answers', 'escape_progress', 'escape_hints', 'escape_attempts', 'escape_notes'];
 const DEBOUNCE_MS = 150;
 const FALLBACK_POLL_MS = 10000;
 

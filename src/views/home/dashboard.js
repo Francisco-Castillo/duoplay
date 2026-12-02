@@ -7,6 +7,7 @@ import { coupleErrorKey } from '../../services/couple-errors.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { DASHBOARD_STATE, dashboardState } from '../../services/dashboard-state.js';
 import { GAMES, findGameByType } from '../../services/game-catalog.js';
+import { ESCAPE_PHASE, describeEscapeSession } from '../../services/escape-state.js';
 import { GAME_PHASE, GAME_REWARD_XP, describeSession, pickFeaturedSession } from '../../services/game-state.js';
 import { LIVE_PHASE, describeLive, isLiveSession } from '../../services/live-state.js';
 import { levelProgress } from '../../services/level-progress.js';
@@ -190,10 +191,13 @@ function buildGames({ context, latestGame }) {
     [GAME_PHASE.WAITING]: 'dashboard.games.waiting',
     [GAME_PHASE.COMPLETED]: 'dashboard.games.completed',
   };
-  const textKey = liveKey || phaseKeys[info.phase] || 'dashboard.games.none';
+  // El Escape room no tiene preguntas: su fase sale solo del estado de la partida.
+  const escapePhase = definition?.kind === 'escape' ? describeEscapeSession(latestGame) : null;
+  const escapeKeys = { [ESCAPE_PHASE.PLAYING]: 'dashboard.games.escapeOn', [ESCAPE_PHASE.COMPLETED]: 'dashboard.games.completed' };
+  const textKey = escapePhase ? escapeKeys[escapePhase] || 'dashboard.games.none' : liveKey || phaseKeys[info.phase] || 'dashboard.games.none';
   section.append(element('p', 'dashboard-panel__text', t(textKey, { pending: info.pending, xp: GAME_REWARD_XP })));
   const joining = live?.live === LIVE_PHASE.INVITED;
-  const inProgress = info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
+  const inProgress = escapePhase ? escapePhase === ESCAPE_PHASE.PLAYING : info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
   const actionKey = joining ? 'dashboard.games.join' : inProgress ? 'dashboard.games.continue' : 'dashboard.games.start';
   section.append(linkButton(t(actionKey), `#${definition ? definition.route : '/games'}`));
   return section;
