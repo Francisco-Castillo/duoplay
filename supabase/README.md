@@ -12,6 +12,9 @@ Sin CLI: los archivos se versionan aquí y se ejecutan **completos** en el SQL E
 | 6 | `tests/0003_couples_schema_rls.sql` | Pruebas de parejas y aislamiento (etapa 3) | Sí |
 | 7 | `migrations/0004_couple_functions.sql` | Funciones de parejas: create_couple, join_couple, regenerate_invite, update_couple_timezone, leave_couple | No (una sola vez) |
 | 8 | `tests/0004_couples_functions.sql` | Pruebas de las funciones | Sí |
+| 9 | `migrations/0005_daily_challenges.sql` | Retos diarios: tablas `challenges`, `couple_challenges`, `challenge_completions`, RLS y funciones `get_today_challenge`, `complete_today_challenge`, `get_progress` | No (una sola vez) |
+| 10 | `seed/0002_challenges.sql` | 15 retos iniciales (5 por categoría, es y pl) | Sí (idempotente) |
+| 11 | `tests/0005_daily_challenges.sql` | Pruebas de retos, XP, RLS y guardas de historial | Sí |
 
 Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en una migración nueva.
 
@@ -31,6 +34,6 @@ Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en
 `tests/concurrency/run.sh` lanza sesiones simultáneas reales contra un **PostgreSQL local descartable** (no se ejecuta en
 Supabase): crea su propia base con un stub mínimo de Supabase, aplica las migraciones y la elimina al terminar.
 Cubre las carreras que un script SQL único no puede reproducir (mismo código usado a la vez, doble creación,
-fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo).
+fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez).
 
     PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres supabase/tests/concurrency/run.sh

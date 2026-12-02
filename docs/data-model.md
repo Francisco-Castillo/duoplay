@@ -28,4 +28,22 @@ Políticas: `languages_read`, `countries_read`, `profiles_select_own`, `profiles
 ## Pendiente de diseño
 
 - **Eliminación y anonimización de cuentas.** `profiles.id` usa `ON DELETE CASCADE` de forma provisoria. Se resolverá junto con parejas, partidas e historial, sin definir aún una política de retención.
-- Lectura del perfil de la pareja (etapa 3).
+
+## Retos diarios (etapa 4, migración 0005)
+
+| Tabla | Contenido | Reglas |
+|---|---|---|
+| `challenges` | Catálogo: `id` (`categoría-NN`), `category` (`connection`, `culture`, `language`), `xp_reward` (1–100), `is_active`, `title_es/pl`, `body_es/pl` | Solo lectura para `authenticated`. Un reto se retira con `is_active = false`, nunca se borra |
+| `couple_challenges` | Reto asignado a una pareja: `couple_id`, `challenge_id`, `local_date`, `created_at`, `expires_at`, `bonus_xp` | Solo lectura para integrantes (también de parejas archivadas). Solo parejas activas reciben retos. Inmutable salvo `bonus_xp` (una vez). No se borra |
+| `challenge_completions` | `couple_challenge_id`, `couple_id`, `user_id`, `completed_at`, `xp_awarded` | Una por persona y reto. FK compuestas: solo integrantes de esa pareja. No se modifica ni se borra |
+
+**Funciones** (únicas vías de escritura, identidad desde `auth.uid()`, solo `authenticated`):
+`get_today_challenge()` asigna (idempotente) o devuelve el reto vigente; `complete_today_challenge()` registra la completación y el bono; `get_progress()` devuelve `{my_xp, couple_xp}`.
+
+**Reglas:**
+- Un reto por pareja y día. El día es el de `couples.timezone`; `expires_at` es la medianoche local de ese momento. Cambiar la zona horaria no altera el reto vigente. `local_date` no es única (un mismo día local puede repetirse tras cambiar de zona).
+- Asignación determinista por pareja y fecha, evitando los últimos 7 retos de la pareja. Sin cron: el día se abre cuando alguien lo consulta.
+- Completar es confirmación manual. Cada persona recibe `xp_reward`; cuando completan las dos, la pareja suma un bono de `xp_reward / 2` (entero).
+- XP: única fuente de verdad = lo registrado. Individual = suma de `xp_awarded` de la persona (incluye parejas archivadas, sin el bono). Pareja = `xp_awarded` de ambas + bonos; deja de existir al archivarse.
+- Sin rachas ni castigos: un reto vencido solo deja de estar disponible.
+- El nivel se calcula en el cliente con `levelProgress()` (100 XP por nivel, regla provisoria).

@@ -65,7 +65,7 @@ result() { grep -E '^(RES:|ERROR)' "$1" | sed 's/^RES://' | tr '\n' ' ' | sed 's
 echo "Preparando base de datos local $DB ..."
 "${PSQL[@]}" -d postgres -c "create database $DB" || exit 1
 "${PSQL[@]}" -d "$DB" -f "$HERE/supabase_stub.sql" >/dev/null 2>&1   # los roles pueden existir ya en el clúster
-for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
+for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
 KEY=1000
 
 # ------------------------------------------------------------------------------------------------
@@ -194,7 +194,66 @@ done
 check "ambas operaciones terminan sin error y gana una de las dos zonas" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[8] Invariantes globales al terminar"
+new_active_couple() { # devuelve "a b": dos personas con pareja activa (zona UTC)
+  local a b code; a="$(new_user)"; b="$(new_user)"
+  call_once "$a" "(select id::text from public.create_couple('national', 'UTC'))" >/dev/null
+  code="$(sql "select invite_code from public.couples where created_by = '$a'")"
+  call_once "$b" "public.join_couple('$code')::text" >/dev/null
+  echo "$a $b"
+}
+
+echo; echo "[8] Las dos personas abren el reto del día a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "(public.get_today_challenge()->>'id')" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "(public.get_today_challenge()->>'id')" $KEY 0.3 "$TMP/b"
+  wait
+  rows="$(sql "select count(*) from public.couple_challenges cc join public.couples c on c.id = cc.couple_id where c.created_by = '$a'")"
+  same="$([ "$(result "$TMP/a")" == "$(result "$TMP/b")" ] && echo same || echo diff)"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  [ "$rows|$same|$errs" == "1|same|0" ] && good=$((good + 1)) || echo "    repetición $i: filas=$rows $same errores=$errs"
+done
+check "siempre se crea un solo reto, los dos reciben el mismo y no hay errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[9] Las dos personas completan el reto a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  call_once "$a" "(public.get_today_challenge()->>'id')" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "jsonb_array_length(public.complete_today_challenge()->'completions')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "jsonb_array_length(public.complete_today_challenge()->'completions')::text" $KEY 0.3 "$TMP/b"
+  wait
+  done_n="$(sql "select count(*) from public.challenge_completions k join public.couples c on c.id = k.couple_id where c.created_by = '$a'")"
+  bonus="$(sql "select bonus_xp from public.couple_challenges cc join public.couples c on c.id = cc.couple_id where c.created_by = '$a'")"
+  reward="$(sql "select ch.xp_reward / 2 from public.couple_challenges cc join public.couples c on c.id = cc.couple_id join public.challenges ch on ch.id = cc.challenge_id where c.created_by = '$a'")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  [ "$done_n|$bonus|$errs" == "2|$reward|0" ] && good=$((good + 1)) || echo "    repetición $i: completaciones=$done_n bono=$bonus (esperado $reward) errores=$errs"
+done
+check "siempre 2 completaciones, el bono se otorga una sola vez y no hay errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[10] Completar frente a archivar la pareja a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  call_once "$a" "(public.get_today_challenge()->>'id')" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "jsonb_array_length(public.complete_today_challenge()->'completions')::text" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.leave_couple()" $KEY 0.3 "$TMP/b"
+  wait
+  archived="$(sql "select (ended_at is not null)::text from public.couples where created_by = '$a'")"
+  other="$(cat "$TMP/a" | grep ERROR | grep -vc 'no_active_couple')"
+  leave_errs="$(cat "$TMP/b" | grep -c ERROR)"
+  [ "$archived|$other|$leave_errs" == "true|0|0" ] && good=$((good + 1)) || echo "    repetición $i: archivada=$archived errores_inesperados=$other errores_leave=$leave_errs"
+done
+check "la pareja siempre queda archivada; completar tiene éxito o recibe no_active_couple, sin otros errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[11] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"

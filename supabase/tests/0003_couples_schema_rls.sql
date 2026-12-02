@@ -352,7 +352,8 @@ begin
     (select coalesce(string_agg(format('%s:%s', c.relname, p), ',' order by c.relname, p), 'ninguno')
        from pg_class c join pg_namespace n on n.oid = c.relnamespace
        cross join unnest(array['SELECT','INSERT','UPDATE','DELETE','TRUNCATE','REFERENCES','TRIGGER']) p
-      where n.nspname = 'public' and c.relkind in ('r', 'p') and has_table_privilege('authenticated', c.oid, p)),
+      where n.nspname = 'public' and c.relkind in ('r', 'p') and has_table_privilege('authenticated', c.oid, p)
+        and c.relname not in ('challenges', 'couple_challenges', 'challenge_completions')),  -- 0005 tiene su propio inventario
     '^countries:SELECT,couple_members:SELECT,couples:SELECT,languages:SELECT,profiles:SELECT$') || E'\n';
   v_report := v_report || pg_temp.expect('authenticated: sin privilegios de columna sobre couples, couple_members ni join_attempts (salvo SELECT de tabla)',
     (select coalesce(string_agg(c.relname || '.' || a.attname, ','), 'ninguna')
@@ -366,7 +367,8 @@ begin
     '^avatar_key,country_code,display_name,learning_language,native_language,timezone,ui_language$') || E'\n';
   v_report := v_report || pg_temp.expect('políticas existentes = exactamente las esperadas',
     (select string_agg(format('%s.%s:%s', tablename, policyname, cmd), ',' order by tablename, policyname)
-       from pg_policies where schemaname = 'public'),
+       from pg_policies where schemaname = 'public'
+        and tablename not in ('challenges', 'couple_challenges', 'challenge_completions')),  -- 0005 tiene su propio inventario
     '^countries\.countries_read:SELECT,couple_members\.couple_members_select_member:SELECT,couples\.couples_select_member:SELECT,languages\.languages_read:SELECT,profiles\.profiles_select_own:SELECT,profiles\.profiles_select_partner:SELECT,profiles\.profiles_update_own:UPDATE$') || E'\n';
   v_report := v_report || pg_temp.expect('toda política de parejas está limitada al rol authenticated',
     (select coalesce(string_agg(policyname, ','), 'ninguna') from pg_policies
