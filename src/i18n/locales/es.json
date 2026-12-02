@@ -325,6 +325,27 @@
       "tooManyNotes": "Se alcanzó el máximo de 50 notas en esta sala.",
       "noRooms": "Por ahora no hay salas disponibles.",
       "notFound": "Esa sala no está disponible."
+    },
+    "live": {
+      "startTitle": "Jugar juntos ahora",
+      "startText": "Invitan a la otra persona y resuelven la sala al mismo tiempo, con un tiempo objetivo opcional. Sin penalizaciones.",
+      "goalLabel": "Tiempo objetivo",
+      "goalHint": "Es solo una meta: si se acaba, pueden seguir sin apuro.",
+      "goal": {
+        "none": "Sin tiempo objetivo",
+        "600": "10 minutos",
+        "1200": "20 minutos",
+        "1800": "30 minutos"
+      },
+      "invite": "Invitar a jugar ahora",
+      "invitedTitle": "{name} te invitó a la sala de escape",
+      "invitedText": "Tiempo objetivo: {goal}. Cuando te unas, empieza la sala y los dos ven los acertijos.",
+      "join": "Unirme",
+      "joining": "Uniéndome…",
+      "waitingTitle": "Sala de espera",
+      "waiting": "Esperando a {name}. Tiempo objetivo: {goal}. Pueden tomarse el tiempo que haga falta.",
+      "timeLeft": "Tiempo objetivo: {time}",
+      "goalReached": "Se acabó el tiempo objetivo. Pueden seguir sin apuro: no pasa nada."
     }
   },
   "about": {

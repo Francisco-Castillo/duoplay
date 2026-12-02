@@ -431,6 +431,15 @@
   white-space: pre-wrap;
 }
 
+/* Escape room simultáneo: tiempo objetivo (meta suave, sin urgencia). */
+.escape-goal {
+  color: var(--text-muted);
+}
+
+.escape-goal--reached {
+  color: var(--text);
+}
+
 /* Partida simultánea: encabezado de ronda y cuenta regresiva. */
 .round-header {
   display: flex;

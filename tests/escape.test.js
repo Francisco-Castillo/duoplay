@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  ESCAPE_PHASE, ESCAPE_STALE_REASONS, MAX_ESCAPE_ANSWER_LENGTH, MAX_ESCAPE_NOTE_LENGTH, describeEscape, describeEscapeSession, escapeErrorKey,
+  DEFAULT_GOAL_SECONDS, ESCAPE_PHASE, ESCAPE_STALE_REASONS, GOAL_OPTIONS, describeGoal, MAX_ESCAPE_ANSWER_LENGTH, MAX_ESCAPE_NOTE_LENGTH, describeEscape, describeEscapeSession, escapeErrorKey,
   validateEscapeAnswer, validateEscapeNote,
 } from '../src/services/escape-state.js';
 import { findGameById, findGameByType } from '../src/services/game-catalog.js';
@@ -153,4 +153,50 @@ test('escape repo: un error de negocio conserva su código; uno técnico no', as
   await assert.rejects(() => submitEscapeAttempt({ sessionId: 's1', position: 1, answer: 'x' }, business), (error) => error instanceof GameError && error.reason === 'wrong_puzzle');
   const technical = fakeClient({ data: null, error: { code: '42501', message: 'permission denied for function x' } });
   await assert.rejects(() => fetchEscapeState('s1', technical), (error) => error instanceof GameError && error.reason === null);
+});
+
+const lobby = (readyMe, readyOther, extra = {}) => ({
+  id: 's1', status: 'lobby', mode: 'simultaneous', time_limit_seconds: 1200,
+  game_participants: [{ user_id: me, ready_for: readyMe }, { user_id: other, ready_for: readyOther }],
+  ...extra,
+});
+
+test('escape-state: sala de espera: invitada si falta que me una, esperando si ya estoy lista', () => {
+  assert.equal(describeEscapeSession(lobby(0, 1), { userId: me }), ESCAPE_PHASE.INVITED);
+  assert.equal(describeEscapeSession(lobby(1, 0), { userId: me }), ESCAPE_PHASE.WAITING_JOIN);
+  assert.equal(describeEscapeSession({ ...lobby(1, 1), status: 'in_progress' }, { userId: me }), ESCAPE_PHASE.PLAYING);
+  const waiting = { session: { id: 's1', status: 'lobby', mode: 'simultaneous', time_limit_seconds: 1200, goal_at: null }, room: { title_es: 'Sala' }, total: 5, solved: 0, puzzles: [], attempts: [], notes: [] };
+  assert.equal(describeEscape(waiting, { userId: me, locale: 'es', participants: lobby(0, 1).game_participants }).phase, ESCAPE_PHASE.INVITED);
+  const wait = describeEscape(waiting, { userId: me, locale: 'es', participants: lobby(1, 0).game_participants });
+  assert.equal(wait.phase, ESCAPE_PHASE.WAITING_JOIN);
+  assert.equal(wait.timeLimitSeconds, 1200);
+  assert.equal(wait.current, null);
+  assert.equal(wait.done.length, 0);
+});
+
+test('escape-state: en curso en modo simultáneo trae la meta; el asíncrono no tiene', () => {
+  const live = describeEscape(state({ session: { id: 's1', status: 'in_progress', mode: 'simultaneous', time_limit_seconds: 600, goal_at: '2026-12-02T10:10:00Z' } }), { userId: me, locale: 'es' });
+  assert.equal(live.live, true);
+  assert.equal(live.timeLimitSeconds, 600);
+  assert.equal(live.goalMs, Date.parse('2026-12-02T10:10:00Z'));
+  const sync = describeEscape(state(), { userId: me, locale: 'es' });
+  assert.equal(sync.live, false);
+  assert.equal(sync.goalMs, null);
+});
+
+test('escape-state: la meta de tiempo es suave: se puede alcanzar sin que cambie nada más', () => {
+  assert.equal(describeGoal(null, 1000), null);
+  assert.deepEqual(describeGoal(5000, 1000), { remainingMs: 4000, reached: false });
+  assert.deepEqual(describeGoal(5000, 5000), { remainingMs: 0, reached: true });
+  assert.deepEqual(describeGoal(5000, 9000), { remainingMs: 0, reached: true });
+});
+
+test('escape-state: las opciones de tiempo objetivo existen en es y pl y coinciden con el rango del servidor', () => {
+  assert.ok(GOAL_OPTIONS.includes(null) && GOAL_OPTIONS.includes(DEFAULT_GOAL_SECONDS));
+  assert.ok(GOAL_OPTIONS.filter((seconds) => seconds !== null).every((seconds) => seconds >= 300 && seconds <= 3600));
+  const locales = ['es', 'pl'].map((lang) => JSON.parse(readFileSync(`src/i18n/locales/${lang}.json`, 'utf8')));
+  for (const locale of locales) {
+    assert.ok(locale.escape.live.goal.none);
+    for (const seconds of GOAL_OPTIONS.filter((value) => value !== null)) assert.ok(locale.escape.live.goal[String(seconds)], `falta goal.${seconds}`);
+  }
 });

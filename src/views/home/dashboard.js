@@ -192,12 +192,15 @@ function buildGames({ context, latestGame }) {
     [GAME_PHASE.COMPLETED]: 'dashboard.games.completed',
   };
   // El Escape room no tiene preguntas: su fase sale solo del estado de la partida.
-  const escapePhase = definition?.kind === 'escape' ? describeEscapeSession(latestGame) : null;
-  const escapeKeys = { [ESCAPE_PHASE.PLAYING]: 'dashboard.games.escapeOn', [ESCAPE_PHASE.COMPLETED]: 'dashboard.games.completed' };
+  const escapePhase = definition?.kind === 'escape' ? describeEscapeSession(latestGame, { userId: session.userId }) : null;
+  const escapeKeys = {
+    [ESCAPE_PHASE.PLAYING]: 'dashboard.games.escapeOn', [ESCAPE_PHASE.COMPLETED]: 'dashboard.games.completed',
+    [ESCAPE_PHASE.INVITED]: 'dashboard.games.invited', [ESCAPE_PHASE.WAITING_JOIN]: 'dashboard.games.waitingJoin',
+  };
   const textKey = escapePhase ? escapeKeys[escapePhase] || 'dashboard.games.none' : liveKey || phaseKeys[info.phase] || 'dashboard.games.none';
   section.append(element('p', 'dashboard-panel__text', t(textKey, { pending: info.pending, xp: GAME_REWARD_XP })));
-  const joining = live?.live === LIVE_PHASE.INVITED;
-  const inProgress = escapePhase ? escapePhase === ESCAPE_PHASE.PLAYING : info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
+  const joining = escapePhase ? escapePhase === ESCAPE_PHASE.INVITED : live?.live === LIVE_PHASE.INVITED;
+  const inProgress = escapePhase ? [ESCAPE_PHASE.PLAYING, ESCAPE_PHASE.WAITING_JOIN].includes(escapePhase) : info.phase === GAME_PHASE.ANSWERING || info.phase === GAME_PHASE.WAITING || info.phase === GAME_PHASE.LIVE;
   const actionKey = joining ? 'dashboard.games.join' : inProgress ? 'dashboard.games.continue' : 'dashboard.games.start';
   section.append(linkButton(t(actionKey), `#${definition ? definition.route : '/games'}`));
   return section;

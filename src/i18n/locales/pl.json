@@ -325,6 +325,27 @@
       "tooManyNotes": "Osiągnięto limit 50 notatek w tym pokoju.",
       "noRooms": "Na razie nie ma dostępnych pokoi.",
       "notFound": "Ten pokój jest niedostępny."
+    },
+    "live": {
+      "startTitle": "Graj razem teraz",
+      "startText": "Zapraszasz drugą osobę i rozwiązujecie pokój jednocześnie, z opcjonalnym czasem docelowym. Bez kar.",
+      "goalLabel": "Czas docelowy",
+      "goalHint": "To tylko cel: jeśli czas minie, możecie grać dalej bez pośpiechu.",
+      "goal": {
+        "none": "Bez czasu docelowego",
+        "600": "10 minut",
+        "1200": "20 minut",
+        "1800": "30 minut"
+      },
+      "invite": "Zaproś do gry teraz",
+      "invitedTitle": "{name} zaprasza cię do pokoju zagadek",
+      "invitedText": "Czas docelowy: {goal}. Gdy dołączysz, pokój się zaczyna i oboje zobaczycie zagadki.",
+      "join": "Dołącz",
+      "joining": "Dołączam…",
+      "waitingTitle": "Poczekalnia",
+      "waiting": "Czekamy na: {name}. Czas docelowy: {goal}. Możecie poświęcić tyle czasu, ile trzeba.",
+      "timeLeft": "Czas docelowy: {time}",
+      "goalReached": "Czas docelowy minął. Możecie grać dalej bez pośpiechu: nic się nie dzieje."
     }
   },
   "about": {

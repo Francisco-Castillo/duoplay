@@ -1,12 +1,14 @@
-import { fetchEscapeState, fetchLatestSession, startGame } from '../../data/games.repo.js';
+import { fetchEscapeState, fetchLatestSession, fetchServerTime, markReady, startGame } from '../../data/games.repo.js';
 import { subscribeToCoupleGames } from '../../data/games.realtime.js';
 import { loadCoupleState, loadPartnerProfile } from '../../services/couple-state-loader.js';
 import { COUPLE_STATUS } from '../../services/couple-status.js';
-import { ESCAPE_PHASE, describeEscape, escapeErrorKey } from '../../services/escape-state.js';
+import { DEFAULT_GOAL_SECONDS, ESCAPE_PHASE, GOAL_OPTIONS, describeEscape, describeGoal, escapeErrorKey } from '../../services/escape-state.js';
 import { GAME_REWARD_XP } from '../../services/game-state.js';
+import { computeServerOffsetMs, formatCountdown } from '../../services/live-state.js';
+import { createSelectField } from '../../ui/form-field.js';
 import { setBusy } from '../../ui/form-helpers.js';
 import { createNotice } from '../../ui/notice.js';
-import { buildAbandon } from './actions.js';
+import { LOBBY_ABANDON_KEYS, buildAbandon } from './actions.js';
 import { button, element } from './dom.js';
 import { buildCurrentPuzzle, buildDonePuzzle, buildNotes } from './escape-cards.js';
 
@@ -60,6 +62,8 @@ function createGame({ context, view, body, definition, couple, partnerName }) {
     context, view, body, definition, couple, partnerName,
     flash: null,         // aviso de una sola vez ({ key, tone }) que el próximo dibujo muestra y descarta
     drafts: new Map(),   // borradores de respuesta y de nota: un nuevo dibujo no debe borrar lo que se está escribiendo
+    serverOffsetMs: 0,   // hora del servidor ≈ Date.now() + serverOffsetMs
+    tick: () => {},      // actualiza la cuenta regresiva sin volver a dibujar
     signature: null,     // última lectura dibujada: si no cambió, no se vuelve a dibujar
     sequence: 0,         // descarta lecturas viejas que llegan tarde
     stop: () => {},
@@ -75,10 +79,11 @@ async function refresh(game, noticeKey, force) {
   }
   const sequence = ++game.sequence;
   try {
-    const latest = await fetchLatestSession(game.couple.id, game.definition.gameType);
+    const [latest, serverTime] = await Promise.all([fetchLatestSession(game.couple.id, game.definition.gameType), fetchServerTime().catch(() => null)]);
     const state = latest && latest.status !== 'abandoned' ? await fetchEscapeState(latest.id) : null;
     if (sequence !== game.sequence || !game.view.isConnected) return;
-    const signature = JSON.stringify([latest?.id ?? null, latest?.status ?? null, state]);
+    if (serverTime) game.serverOffsetMs = computeServerOffsetMs(serverTime);
+    const signature = JSON.stringify([latest?.id ?? null, latest?.status ?? null, latest?.game_participants ?? null, state]);
     if (!noticeKey && !force && signature === game.signature) return;
     game.signature = signature;
 
@@ -107,6 +112,7 @@ function startLiveUpdates(game) {
   }
   const watchdog = setInterval(() => {
     if (!game.view.isConnected) game.stop();
+    else game.tick();
   }, 1000);
   game.stop = () => {
     clearInterval(watchdog);
@@ -117,18 +123,18 @@ function startLiveUpdates(game) {
 
 function draw(game, latest, state, noticeKey) {
   const { t, locale, session: auth } = game.context;
-  const info = describeEscape(state, { userId: auth.userId, locale });
+  const info = describeEscape(state, { userId: auth.userId, locale, participants: latest?.game_participants });
   const children = [];
   if (noticeKey) children.push(createNotice(t(noticeKey, { xp: GAME_REWARD_XP }), 'ok'));
   if (game.flash) children.push(createNotice(t(game.flash.key), game.flash.tone));
   game.flash = null;
+  game.tick = () => {};
 
-  if (info.phase === ESCAPE_PHASE.PLAYING) {
-    children.push(...buildPlaying({ game, info }));
-  } else {
-    children.push(...buildIdle({ game, info, latest }));
-  }
+  if (info.phase === ESCAPE_PHASE.PLAYING) children.push(...buildPlaying({ game, info }));
+  else if (info.phase === ESCAPE_PHASE.INVITED || info.phase === ESCAPE_PHASE.WAITING_JOIN) children.push(...buildLobby({ game, info }));
+  else children.push(...buildIdle({ game, info, latest }));
   game.body.replaceChildren(...children);
+  game.tick();
 }
 
 function buildIntro(t, title = t('games.escape.title'), text = t('games.escape.text', { xp: GAME_REWARD_XP })) {
@@ -142,6 +148,7 @@ function buildPlaying({ game, info }) {
   const feedback = element('div', 'form__feedback');
   const nodes = [buildIntro(t, info.roomTitle, info.roomIntro)];
   nodes.push(element('p', 'couple-meta', t('escape.progress', { current: info.solved + 1, total: info.total })));
+  if (info.goalMs !== null) nodes.push(buildGoal({ game, info }));
   for (const puzzle of info.done) nodes.push(buildDonePuzzle({ game, puzzle, total: info.total }));
   if (info.current) nodes.push(buildCurrentPuzzle({ game, info, puzzle: info.current }));
   nodes.push(buildNotes({ game, info }), feedback, buildAbandon({ game, feedback, sessionId: info.sessionId }));
@@ -160,25 +167,94 @@ function buildIdle({ game, info, latest }) {
   } else if (latest?.status === 'abandoned') {
     nodes.push(createNotice(t('escape.status.abandoned'), 'info'));
   }
-  nodes.push(feedback, buildStart({ game, feedback, label: t(latest ? 'escape.startAnother' : 'escape.start') }));
+  nodes.push(feedback, buildStart({ game, feedback, label: t(latest ? 'escape.startAnother' : 'escape.start') }), buildInvite({ game, feedback }));
   return nodes;
 }
 
-function buildStart({ game, feedback, label }) {
+// Tiempo objetivo (solo modo simultáneo): una meta suave. Al vencer solo cambia el texto; la sala sigue abierta.
+function buildGoal({ game, info }) {
   const { t } = game.context;
+  const timer = element('p', 'round-header__timer escape-goal');
+  timer.setAttribute('role', 'timer');
+  game.tick = () => {
+    const goal = describeGoal(info.goalMs, Date.now() + game.serverOffsetMs);
+    timer.textContent = goal.reached ? t('escape.live.goalReached') : t('escape.live.timeLeft', { time: formatCountdown(goal.remainingMs) });
+    timer.classList.toggle('escape-goal--reached', goal.reached);
+  };
+  return timer;
+}
+
+function goalLabel(t, seconds) {
+  return seconds === null ? t('escape.live.goal.none') : t(`escape.live.goal.${seconds}`);
+}
+
+// Sala de espera (modo simultáneo): invitación recibida o esperando a la otra persona.
+function buildLobby({ game, info }) {
+  const { t } = game.context;
+  const feedback = element('div', 'form__feedback');
+  const goal = goalLabel(t, info.timeLimitSeconds);
+  const panel = element('section', 'games-panel');
+  if (info.phase === ESCAPE_PHASE.INVITED) {
+    panel.append(element('h2', 'games-panel__title', t('escape.live.invitedTitle', { name: game.partnerName })), element('p', 'games-panel__text', t('escape.live.invitedText', { goal })));
+    const label = t('escape.live.join');
+    const join = button(label);
+    join.addEventListener('click', async () => {
+      feedback.replaceChildren();
+      setBusy(join, true, label, t('escape.live.joining'));
+      try {
+        await markReady(info.sessionId);
+        await game.refresh();
+      } catch (error) {
+        console.error(error);
+        feedback.replaceChildren(createNotice(t(escapeErrorKey(error)), 'warn'));
+        setBusy(join, false, label, t('escape.live.joining'));
+        if (['session_not_open', 'no_active_couple'].includes(error.reason)) await game.refresh(null, { force: true });
+      }
+    });
+    panel.append(join);
+  } else {
+    panel.append(element('h2', 'games-panel__title', t('escape.live.waitingTitle')), createNotice(t('escape.live.waiting', { name: game.partnerName, goal }), 'info'));
+  }
+  return [buildIntro(t), panel, feedback, buildAbandon({ game, feedback, sessionId: info.sessionId, keys: LOBBY_ABANDON_KEYS })];
+}
+
+// Empezar una sala: a su ritmo (asíncrono) o juntos ahora (simultáneo, con sala de espera y tiempo objetivo).
+function buildStart({ game, feedback, label }) {
   const trigger = button(label);
-  trigger.addEventListener('click', async () => {
-    feedback.replaceChildren();
-    setBusy(trigger, true, label, t('escape.starting'));
-    try {
-      await startGame({ gameType: game.definition.gameType, mode: 'async' });
-      await game.refresh();
-    } catch (error) {
-      console.error(error);
-      feedback.replaceChildren(createNotice(t(escapeErrorKey(error)), 'warn'));
-      setBusy(trigger, false, label, t('escape.starting'));
-      if (error.reason === 'session_in_progress') await game.refresh();
-    }
-  });
+  trigger.addEventListener('click', () => start({ game, feedback, trigger, label, options: { mode: 'async' } }));
   return trigger;
+}
+
+function buildInvite({ game, feedback }) {
+  const { t } = game.context;
+  const panel = element('section', 'games-panel');
+  panel.append(element('h2', 'games-panel__title', t('escape.live.startTitle')), element('p', 'games-panel__text', t('escape.live.startText')));
+  const goal = createSelectField({
+    id: 'escape-goal', label: t('escape.live.goalLabel'), hint: t('escape.live.goalHint'),
+    options: GOAL_OPTIONS.map((seconds) => ({ value: seconds === null ? '' : String(seconds), label: goalLabel(t, seconds) })),
+    value: String(DEFAULT_GOAL_SECONDS),
+  });
+  const label = t('escape.live.invite');
+  const invite = button(label);
+  invite.addEventListener('click', () => {
+    const seconds = goal.select.value === '' ? null : Number(goal.select.value);
+    return start({ game, feedback, trigger: invite, label, options: { mode: 'simultaneous', timeLimitSeconds: seconds } });
+  });
+  panel.append(goal.element, invite);
+  return panel;
+}
+
+async function start({ game, feedback, trigger, label, options }) {
+  const { t } = game.context;
+  feedback.replaceChildren();
+  setBusy(trigger, true, label, t('escape.starting'));
+  try {
+    await startGame({ gameType: game.definition.gameType, ...options });
+    await game.refresh();
+  } catch (error) {
+    console.error(error);
+    feedback.replaceChildren(createNotice(t(escapeErrorKey(error)), 'warn'));
+    setBusy(trigger, false, label, t('escape.starting'));
+    if (error.reason === 'session_in_progress') await game.refresh();
+  }
 }
