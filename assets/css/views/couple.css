@@ -1,0 +1,168 @@
+/* Pareja: crear, unirse, invitación pendiente y resumen de la pareja activa.
+   Coral = lo compartido (código de invitación, pareja); violeta = lo individual. */
+.couple__body {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.couple > .notice {
+  margin-top: var(--space-4);
+}
+
+.couple-panel {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  background: linear-gradient(160deg, var(--surface-raised), var(--surface));
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.couple-panel--shared {
+  border-color: rgb(255 127 110 / 0.45);
+}
+
+.couple-panel__title {
+  font-size: var(--text-lg);
+  font-weight: 800;
+}
+
+.couple-panel__text {
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--text-muted);
+}
+
+/* Elección del tipo de pareja */
+.choice-group {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choice-group__legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+
+.choice-group__options {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.choice {
+  position: relative;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  cursor: pointer;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease), background var(--duration-fast) var(--ease);
+}
+
+.choice input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+
+.choice__title {
+  font-weight: 700;
+}
+
+.choice__hint {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--shared);
+  background: var(--shared-soft);
+}
+
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--solo);
+  outline-offset: 3px;
+}
+
+/* Invitación pendiente */
+.invite-code {
+  padding: var(--space-4);
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: clamp(1.75rem, 9vw, 2.5rem);
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  text-align: center;
+  color: var(--shared);
+  background: var(--shared-soft);
+  border: 1px dashed rgb(255 127 110 / 0.55);
+  border-radius: var(--radius-md);
+  user-select: all;
+}
+
+.invite-code--expired {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  background: transparent;
+}
+
+.couple-meta {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.couple-actions {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.couple-confirm {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.couple-confirm__buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.couple-members {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.couple-member {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.couple-member__name {
+  font-weight: 800;
+}
+
+.couple-member__detail {
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+}
+
+.avatar--md {
+  width: 3rem;
+  height: 3rem;
+  font-size: var(--text-lg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .choice {
+    transition: none;
+  }
+}

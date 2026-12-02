@@ -12,7 +12,8 @@
     "home": "Start",
     "about": "O aplikacji",
     "login": "Logowanie",
-    "profile": "Profil"
+    "profile": "Profil",
+    "couple": "Para"
   },
   "header": {
     "languageLabel": "Język interfejsu",
@@ -183,6 +184,79 @@
       "timezoneInvalid": "Strefa czasowa jest nieprawidłowa.",
       "invalidData": "Któreś dane są nieprawidłowe. Sprawdź formularz.",
       "saveFailed": "Nie udało się zapisać zmian."
+    }
+  },
+  "couple": {
+    "title": "Para",
+    "loading": "Wczytywanie…",
+    "loadFailed": "Nie udało się wczytać informacji o parze.",
+    "profileIncomplete": "Aby utworzyć parę lub do niej dołączyć, najpierw uzupełnij kraj i język ojczysty w profilu.",
+    "goToProfile": "Przejdź do profilu",
+    "kind": {
+      "label": "Rodzaj pary",
+      "national": "Krajowa",
+      "international": "Międzynarodowa",
+      "nationalHint": "Oboje pochodzicie z tego samego kraju lub kręgu kulturowego.",
+      "internationalHint": "Każde z was pochodzi z innego kraju."
+    },
+    "create": {
+      "title": "Utwórz parę",
+      "text": "Zostanie wygenerowany kod, który przekażesz drugiej osobie.",
+      "timezone": "Strefa czasowa pary",
+      "timezoneHint": "Będzie używana do codziennych wyzwań. Można ją później zmienić.",
+      "submit": "Utwórz parę",
+      "submitting": "Tworzenie…"
+    },
+    "join": {
+      "title": "Dołącz za pomocą kodu",
+      "text": "Jeśli druga osoba już utworzyła parę, wpisz kod, który ci przekazała.",
+      "code": "Kod zaproszenia",
+      "codeHint": "8 znaków, z myślnikiem lub bez.",
+      "submit": "Dołącz",
+      "submitting": "Dołączanie…",
+      "codeInvalidFormat": "Kod ma 8 znaków: litery i cyfry, bez 0, 1, I, L i O.",
+      "invalidCode": "Kod jest nieprawidłowy lub wygasł. Sprawdź go albo poproś o nowy.",
+      "rateLimited": "Zbyt wiele nieudanych prób. Odczekaj około 15 minut i spróbuj ponownie.",
+      "alreadyInCouple": "To konto jest już w parze.",
+      "profileIncomplete": "Najpierw uzupełnij kraj i język ojczysty w profilu."
+    },
+    "pending": {
+      "title": "Oczekiwanie na drugą osobę",
+      "text": "Przekaż ten kod. Pozwala dołączyć tylko do tej pary.",
+      "code": "Kod zaproszenia",
+      "expires": "Wygasa: {date}",
+      "expired": "Kod wygasł. Wygeneruj nowy, aby móc zaprosić drugą osobę.",
+      "waiting": "Ten ekran odświeży się sam, gdy druga osoba dołączy.",
+      "copy": "Skopiuj kod",
+      "copied": "Kod skopiowany.",
+      "copyFailed": "Nie udało się skopiować. Zaznacz kod i skopiuj go ręcznie.",
+      "regenerate": "Wygeneruj nowy kod",
+      "regenerating": "Generowanie…",
+      "regenerated": "Wygenerowano nowy kod. Poprzedni już nie działa.",
+      "cancel": "Anuluj zaproszenie",
+      "cancelConfirm": "To usunie zaproszenie i jego kod. Anulować?",
+      "cancelYes": "Tak, anuluj",
+      "cancelNo": "Nie, zostaw",
+      "cancelling": "Anulowanie…",
+      "cancelled": "Zaproszenie zostało anulowane."
+    },
+    "active": {
+      "title": "Wasza para",
+      "lead": "Jesteście połączeni. Wkrótce pojawią się wyzwania i gry dla dwojga.",
+      "you": "Ja",
+      "partnerUnknown": "Osoba bez dostępnego profilu",
+      "since": "Razem od: {date}",
+      "timezone": "Strefa czasowa pary"
+    },
+    "joined": "Gotowe! Jesteście teraz parą.",
+    "errors": {
+      "profileIncomplete": "Najpierw uzupełnij kraj i język ojczysty w profilu.",
+      "alreadyInCouple": "To konto jest już w parze.",
+      "noPendingCouple": "Nie ma już oczekującego zaproszenia.",
+      "noActiveCouple": "Nie ma już aktywnej pary.",
+      "noCouple": "Nie ma już pary, której dotyczy ta operacja.",
+      "invalidData": "Któreś dane są nieprawidłowe. Sprawdź formularz.",
+      "generic": "Nie udało się wykonać operacji. Spróbuj ponownie."
     }
   }
 }

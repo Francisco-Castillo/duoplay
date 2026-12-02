@@ -24,6 +24,7 @@ const routes = {
   // Pública: se llega con la sesión de recuperación ya establecida; la vista comprueba que exista.
   '/reset-password': { access: ACCESS.PUBLIC, load: () => import('./views/reset-password/reset-password.js') },
   '/profile': { access: ACCESS.PRIVATE, load: () => import('./views/profile/profile.js') },
+  '/couple': { access: ACCESS.PRIVATE, load: () => import('./views/couple/couple.js') },
 };
 const loadNotFound = () => import('./views/not-found/not-found.js');
 

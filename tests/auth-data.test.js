@@ -125,7 +125,7 @@ test('i18n: todas las claves usadas en src/ existen en es y pl', async () => {
 
   const read = (code) => JSON.parse(readFileSync(new URL(`../src/i18n/locales/${code}.json`, import.meta.url), 'utf8'));
   const has = (dictionary, key) => key.split('.').reduce((node, part) => node?.[part], dictionary) !== undefined;
-  const pattern = /'((?:app|nav|header|home|about|notFound|errors|auth|validation|profile)\.[A-Za-z]+(?:\.[A-Za-z]+)*)'/g;
+  const pattern = /'((?:app|nav|header|home|about|notFound|errors|auth|validation|profile|couple)\.[A-Za-z]+(?:\.[A-Za-z]+)*)'/g;
   const dictionaries = { es: read('es'), pl: read('pl') };
   const missing = [];
   for (const file of files) {

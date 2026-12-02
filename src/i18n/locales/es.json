@@ -12,7 +12,8 @@
     "home": "Inicio",
     "about": "Acerca de",
     "login": "Entrar",
-    "profile": "Perfil"
+    "profile": "Perfil",
+    "couple": "Pareja"
   },
   "header": {
     "languageLabel": "Idioma de la interfaz",
@@ -183,6 +184,79 @@
       "timezoneInvalid": "La zona horaria no es válida.",
       "invalidData": "Algún dato no es válido. Revisar el formulario.",
       "saveFailed": "No se pudieron guardar los cambios."
+    }
+  },
+  "couple": {
+    "title": "Pareja",
+    "loading": "Cargando…",
+    "loadFailed": "No se pudo cargar la información de la pareja.",
+    "profileIncomplete": "Para crear una pareja o unirse a una, primero completar el país y el idioma nativo en el perfil.",
+    "goToProfile": "Ir al perfil",
+    "kind": {
+      "label": "Tipo de pareja",
+      "national": "Nacional",
+      "international": "Internacional",
+      "nationalHint": "Ambos integrantes comparten país o cultura.",
+      "internationalHint": "Cada integrante es de un país distinto."
+    },
+    "create": {
+      "title": "Crear una pareja",
+      "text": "Se genera un código para compartir con la otra persona.",
+      "timezone": "Zona horaria de la pareja",
+      "timezoneHint": "Se usará para los retos diarios. Se puede cambiar más adelante.",
+      "submit": "Crear pareja",
+      "submitting": "Creando…"
+    },
+    "join": {
+      "title": "Unirse con un código",
+      "text": "Si la otra persona ya creó la pareja, ingresar el código que compartió.",
+      "code": "Código de invitación",
+      "codeHint": "8 caracteres, con o sin guion.",
+      "submit": "Unirse",
+      "submitting": "Uniéndose…",
+      "codeInvalidFormat": "El código tiene 8 caracteres: letras y números, sin 0, 1, I, L ni O.",
+      "invalidCode": "El código no es válido o venció. Revisarlo o pedir uno nuevo.",
+      "rateLimited": "Hubo demasiados intentos fallidos. Esperar unos 15 minutos antes de volver a probar.",
+      "alreadyInCouple": "Esta cuenta ya forma parte de una pareja.",
+      "profileIncomplete": "Primero completar el país y el idioma nativo en el perfil."
+    },
+    "pending": {
+      "title": "Esperando a la otra persona",
+      "text": "Compartir este código. Solo sirve para unirse a esta pareja.",
+      "code": "Código de invitación",
+      "expires": "Vence el {date}",
+      "expired": "El código venció. Generar uno nuevo para poder invitar.",
+      "waiting": "Esta pantalla se actualiza sola cuando la otra persona se une.",
+      "copy": "Copiar código",
+      "copied": "Código copiado.",
+      "copyFailed": "No se pudo copiar. Seleccionar el código y copiarlo a mano.",
+      "regenerate": "Generar código nuevo",
+      "regenerating": "Generando…",
+      "regenerated": "Código nuevo generado. El anterior ya no sirve.",
+      "cancel": "Cancelar invitación",
+      "cancelConfirm": "Se eliminará esta invitación y su código. ¿Cancelar?",
+      "cancelYes": "Sí, cancelar",
+      "cancelNo": "No, mantener",
+      "cancelling": "Cancelando…",
+      "cancelled": "Invitación cancelada."
+    },
+    "active": {
+      "title": "La pareja",
+      "lead": "Ya están conectados. Pronto llegarán los retos y los juegos para dos.",
+      "you": "Yo",
+      "partnerUnknown": "Integrante sin perfil disponible",
+      "since": "Juntos desde el {date}",
+      "timezone": "Zona horaria de la pareja"
+    },
+    "joined": "¡Listo! Ya forman una pareja.",
+    "errors": {
+      "profileIncomplete": "Primero completar el país y el idioma nativo en el perfil.",
+      "alreadyInCouple": "Esta cuenta ya forma parte de una pareja.",
+      "noPendingCouple": "Ya no hay una invitación pendiente.",
+      "noActiveCouple": "Ya no hay una pareja activa.",
+      "noCouple": "Ya no hay una pareja para esta operación.",
+      "invalidData": "Algún dato no es válido. Revisar el formulario.",
+      "generic": "No se pudo completar la operación. Intentar de nuevo."
     }
   }
 }
