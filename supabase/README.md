@@ -23,6 +23,9 @@ Sin CLI: los archivos se versionan aquí y se ejecutan **completos** en el SQL E
 | 17 | `migrations/0008_culture_quiz.sql` | Juego "Cultura": `question_options`, `question_keys` (privada), país y formato en `question_bank`, `get_culture_results`; `start_game_session`, `submit_answer` y `pick_questions` aceptan el nuevo juego | No (una sola vez) |
 | 18 | `seed/0004_culture_questions.sql` | 30 preguntas de cultura (15 AR, 15 PL) con opciones, respuesta correcta y explicación (es y pl) | Sí (idempotente) |
 | 19 | `tests/0008_culture_quiz.sql` | Pruebas de Cultura: claves protegidas, selección por países, respuesta correcta según modo, XP, archivada | Sí |
+| 20 | `migrations/0009_achievements_stats.sql` | Logros (`achievements`, `achievement_unlocks`) y estadísticas: funciones `get_achievements` y `get_stats` | No (una sola vez) |
+| 21 | `seed/0005_achievements.sql` | 14 logros iniciales (8 individuales y 6 de pareja, es y pl) | Sí (idempotente) |
+| 22 | `tests/0009_achievements_stats.sql` | Pruebas de logros: desbloqueo, progreso, estadísticas, RLS, guardas, archivada | Sí |
 
 Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en una migración nueva.
 
@@ -42,6 +45,6 @@ Las migraciones numeradas no se editan una vez aplicadas: cualquier cambio va en
 `tests/concurrency/run.sh` lanza sesiones simultáneas reales contra un **PostgreSQL local descartable** (no se ejecuta en
 Supabase): crea su propia base con un stub mínimo de Supabase, aplica las migraciones y la elimina al terminar.
 Cubre las carreras que un script SQL único no puede reproducir (mismo código usado a la vez, doble creación,
-fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez).
+fuerza bruta en paralelo, cancelar frente a unirse, archivar simultáneo, abrir y completar el reto del día a la vez, iniciar una partida y enviar la última respuesta a la vez; en modo simultáneo: ambos listos, ambos responden, ambos continúan, terminar la última ronda y continuar frente a abandonar; en Cultura: la última respuesta a la vez; en logros: pedir los logros a la vez).
 
     PGHOST=127.0.0.1 PGPORT=5544 PGUSER=postgres supabase/tests/concurrency/run.sh

@@ -65,7 +65,7 @@ result() { grep -E '^(RES:|ERROR)' "$1" | sed 's/^RES://' | tr '\n' ' ' | sed 's
 echo "Preparando base de datos local $DB ..."
 "${PSQL[@]}" -d postgres -c "create database $DB" || exit 1
 "${PSQL[@]}" -d "$DB" -f "$HERE/supabase_stub.sql" >/dev/null 2>&1   # los roles pueden existir ya en el clúster
-for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql "$ROOT"/seed/0003_question_bank.sql "$ROOT"/seed/0004_culture_questions.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
+for f in "$ROOT"/migrations/*.sql "$ROOT"/seed/0001_catalogs.sql "$ROOT"/seed/0002_challenges.sql "$ROOT"/seed/0003_question_bank.sql "$ROOT"/seed/0004_culture_questions.sql "$ROOT"/seed/0005_achievements.sql; do "${PSQL[@]}" -d "$DB" -f "$f" >/dev/null || { echo "falló $f"; exit 1; }; done
 KEY=1000
 
 # ------------------------------------------------------------------------------------------------
@@ -428,7 +428,26 @@ done
 check "siempre se completa una sola vez, 20 XP por persona, 10 respuestas y sin errores" 10 "$good"
 
 # ------------------------------------------------------------------------------------------------
-echo; echo "[20] Invariantes globales al terminar"
+echo; echo "[20] Logros: las dos personas piden sus logros a la vez (10 repeticiones)"
+good=0
+for i in $(seq 1 10); do
+  read -r a b <<<"$(new_active_couple)"
+  call_once "$a" "public.get_today_challenge()::text" >/dev/null
+  call_once "$a" "public.complete_today_challenge()::text" >/dev/null
+  call_once "$b" "public.complete_today_challenge()::text" >/dev/null
+  KEY=$((KEY + 1)); barrier $KEY
+  call_after_barrier "$a" "public.get_achievements()->>'unlocked_count'" $KEY 0.3 "$TMP/a"
+  call_after_barrier "$b" "public.get_achievements()->>'unlocked_count'" $KEY 0.3 "$TMP/b"
+  wait
+  couple_unlocks="$(sql "select count(*) from public.achievement_unlocks where scope = 'couple' and couple_id = (select couple_id from public.couple_members where user_id = '$a' limit 1)")"
+  individual="$(sql "select count(*) from public.achievement_unlocks where scope = 'individual' and user_id in ('$a', '$b')")"
+  errs="$(cat "$TMP/a" "$TMP/b" | grep -c ERROR)"
+  [ "$couple_unlocks|$individual|$errs" == "1|2|0" ] && good=$((good + 1)) || echo "    repetición $i: pareja=$couple_unlocks individuales=$individual errores=$errs"
+done
+check "cada logro se desbloquea una sola vez (1 de pareja y 1 por persona) y sin errores" 10 "$good"
+
+# ------------------------------------------------------------------------------------------------
+echo; echo "[21] Invariantes globales al terminar"
 check "ninguna persona tiene más de una pareja vigente" 0 "$(sql "select count(*) from (select user_id from public.couple_members where left_at is null group by user_id having count(*) > 1) x")"
 check "ninguna pareja tiene más de 2 integrantes" 0 "$(sql "select count(*) from (select couple_id from public.couple_members group by couple_id having count(*) > 2) x")"
 check "toda pareja activada tiene exactamente 2 integrantes" 0 "$(sql "select count(*) from public.couples c where activated_at is not null and (select count(*) from public.couple_members m where m.couple_id = c.id) <> 2")"

@@ -93,3 +93,16 @@ Cinco preguntas de opción múltiple sobre la cultura de los países de la parej
 - **XP:** 20 por persona al completar, igual que "Preguntas de pareja". No hay XP por acierto; el resultado compartido ("acertaron X de Y") es informativo.
 - Una pareja puede tener abiertas a la vez una partida de cada juego.
 - `guard_game_session_update` (0007) solo permitía completar partidas de `couple-questions`; 0008 lo generaliza a todos los juegos.
+
+## Logros y estadísticas (etapa 6, incremento 1, migración 0009)
+
+- **`achievements`** (catálogo, datos): `code`, `scope` (`individual` / `couple`), `metric`, `threshold`, textos es y pl. Agregar un logro es un INSERT con una métrica existente. Una restricción liga cada métrica a su tipo.
+  - Métricas individuales: `challenges_completed`, `games_completed`, `answers_written`, `culture_correct`.
+  - Métricas de pareja: `shared_challenges`, `couple_games_completed`, `couple_culture_correct`, `games_both_modes`.
+- **`achievement_unlocks`**: quién lo desbloqueó (`user_id` o `couple_id`, uno solo según el tipo) y `unlocked_at`. Inmutable (un trigger impide modificar y borrar), con índices únicos: un logro se desbloquea una sola vez por persona o por pareja, aunque dos llamadas coincidan. Los logros **no dan XP**: el XP mantiene una sola fuente (`get_progress`).
+- **`get_achievements()`** calcula las métricas desde los datos reales, desbloquea lo que corresponda (idempotente) y devuelve el estado de cada logro activo (`progress`, `unlocked`, `unlocked_at`, `newly_unlocked`) y la lista `newly`. Los logros de pareja solo aparecen con pareja activa. El desbloqueo es perezoso: ocurre al llamarla, no dentro de las funciones de retos ni de juegos.
+- **`get_stats()`** devuelve `{personal, couple}` (`couple` es null sin pareja activa). Solo lectura.
+- **Cultura:** las estadísticas cuentan solo partidas **completadas**: de lo contrario el número de aciertos revelaría la respuesta correcta de preguntas aún sin revelar.
+- **Visibilidad (RLS):** los logros individuales los ven la persona y su pareja vigente; los de pareja, quienes la integran (también archivada: es historial). Los clientes solo tienen SELECT.
+- **Sin rachas, vencimientos ni ranking entre las dos personas.**
+- **Para `delete_my_account()`:** `achievement_unlocks.user_id` es una FK nueva hacia `profiles` que esa función deberá tratar (la prueba 0003 lo controla).
