@@ -1,5 +1,5 @@
 -- Pruebas de "Escape room" (escape-room) (etapa 7, incremento 1: servidor).
--- Requiere migraciones 0001 a 0010 y los seeds 0001 a 0006 ya ejecutados.
+-- Requiere migraciones 0001 a 0010 (y 0011 si se ejecuta después) y los seeds 0001 a 0006 ya ejecutados.
 --
 -- CÓMO EJECUTAR: pegar el archivo COMPLETO en el SQL Editor (rol postgres) y ejecutarlo una vez.
 -- Una única sentencia DO que simula roles y TERMINA SIEMPRE CON UN "ERROR" A PROPÓSITO para revertir todo.
@@ -99,10 +99,10 @@ begin
   v_report := v_report || E'\n[2] Inicio de la partida\n';
   v_report := v_report || pg_temp.expect('la persona sin pareja no puede iniciar',
     pg_temp.q('authenticated', v_c, $q$select public.start_game_session('escape-room', 'async')::text$q$), '^ERR:P0001:no_active_couple$') || E'\n';
-  v_report := v_report || pg_temp.expect('el modo simultáneo todavía no se admite y el modo asíncrono no admite límite de tiempo',
-    pg_temp.q('authenticated', v_a, $q$select public.start_game_session('escape-room', 'simultaneous', 60)::text$q$) || '#'
-    || pg_temp.q('authenticated', v_a, $q$select public.start_game_session('escape-room', 'async', 60)::text$q$),
-    '^ERR:22023:unsupported_mode#ERR:22023:invalid_time_limit$') || E'\n';
+  v_report := v_report || pg_temp.expect('el modo asíncrono no admite límite de tiempo y un modo desconocido se rechaza',
+    pg_temp.q('authenticated', v_a, $q$select public.start_game_session('escape-room', 'async', 600)::text$q$) || '#'
+    || pg_temp.q('authenticated', v_a, $q$select public.start_game_session('escape-room', 'otro')::text$q$),
+    '^ERR:22023:invalid_time_limit#ERR:22023:unsupported_mode$') || E'\n';
   v_s := pg_temp.q('authenticated', v_a, $q$select (public.start_game_session('escape-room', 'async')).id::text$q$);
   v_report := v_report || pg_temp.expect('A inicia: queda en curso, con una sala y sin preguntas del banco',
     (select s.status || ':' || s.mode || ':' || (select count(*) from public.escape_sessions e where e.session_id = s.id) || ':' || (select count(*) from public.session_questions q where q.session_id = s.id)

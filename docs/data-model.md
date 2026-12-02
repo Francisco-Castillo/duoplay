@@ -109,7 +109,7 @@ Cinco preguntas de opción múltiple sobre la cultura de los países de la parej
 
 ## Escape room (etapa 7, incremento 1, migración 0010)
 
-Juego cooperativo `escape-room`, por ahora solo asíncrono (`start_game_session('escape-room', 'simultaneous')` responde `unsupported_mode`).
+Juego cooperativo `escape-room`. Modo asíncrono desde 0010; modo simultáneo desde 0011 (ver abajo).
 
 - **Contenido (privado, sin permisos para clientes):** `escape_rooms` (título e introducción es/pl) y `escape_puzzles` (por sala, `position`; pistas A y B, ayuda, solución, explicación y `accepted`, las respuestas aceptadas). Un trigger normaliza `accepted` con `private.normalize_answer` (minúsculas, sin acentos —también polacos— ni signos ni espacios) y rechaza respuestas vacías. Agregar una sala es un INSERT.
 - **Estado (SELECT para miembros de la pareja por RLS; escritura solo por funciones):** `escape_sessions` (partida ↔ sala), `escape_progress` (acertijo terminado, `via` = `solved` / `revealed`), `escape_hints` (ayuda pedida; el texto sale de `escape_puzzles`), `escape_attempts` y `escape_notes`. Historial inmutable: update y delete bloqueados por trigger, incluso para `postgres`.
@@ -119,4 +119,12 @@ Juego cooperativo `escape-room`, por ahora solo asíncrono (`start_game_session(
 - **Completar:** al terminar el último acertijo (resuelto o revelado) la partida se completa y cada persona recibe 20 XP, como en los otros juegos; el guarda de `game_sessions` exige todos los acertijos terminados. La sala se elige por pareja: la menos jugada, con orden estable.
 - **Concurrencia:** todas las acciones bloquean perfil → pareja → partida; una segunda llamada sobre un acertijo ya terminado recibe `wrong_puzzle` (o `session_not_open` si la partida se completó).
 - **Realtime:** `escape_progress`, `escape_hints`, `escape_attempts` y `escape_notes` se publican (condicional); el contenido no.
-- **Pendiente:** modo simultáneo, interfaz (incrementos 2 y 3) y revisión nativa de los textos del seed.
+- **Pendiente:** revisión nativa de los textos del seed.
+
+### Escape room simultáneo (etapa 7, incremento 3, migración 0011)
+
+- **Invitar y unirse:** `start_game_session('escape-room', 'simultaneous', tiempo)` deja la sala en `lobby` con quien invita lista; la otra persona se une con `mark_ready`. Con las dos listas pasa a `in_progress` (`started_at`, `current_round = 1`). Cualquiera puede cancelar con `abandon_game_session`, sin XP.
+- **Sin acertijos en la sala de espera:** `get_escape_state` devuelve cero acertijos mientras la sala está en `lobby`; intentos, ayuda, revelar y notas responden `session_not_open`.
+- **Tiempo objetivo suave:** `time_limit_seconds` es una meta para toda la sala (300 a 3600 s; en los juegos de preguntas sigue siendo por pregunta, 15 a 600 s) y `round_deadline` guarda la meta (`goal_at` en el estado). Vencerla no cierra la sala ni quita XP: solo lo muestra la pantalla. Sin tiempo, `goal_at` es nulo.
+- **Sin rondas:** `mark_ready` responde `session_not_open` para una sala de escape ya empezada; la ronda no avanza (el guarda lo impide).
+- **Jugar y completar:** idéntico al modo asíncrono (mismo bloqueo perfil → pareja → partida); 20 XP por persona al terminar.
